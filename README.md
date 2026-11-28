@@ -69,4 +69,4 @@ LLM_MODEL=gpt-4o-mini
 | `test_tools.py` | Calls each tool by hand (no LLM) to show what the model will see |
 | `target_repo/` | The data source: a snapshot of my Chess game (Java) that the agent answers questions about |
 | `agent.py` | `run_agent(query)`: the agent loop, plus one JSON log per query in `logs/` |
-| `run_queries.py` | *(coming)* runs the 5 evaluation queries and saves logs to `logs/` |
+| `run_queries.py` | Runs the 5 fixed evaluation queries, prints a results table, and saves a summary to `logs/` |
