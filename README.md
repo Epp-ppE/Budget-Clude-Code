@@ -3,7 +3,7 @@
 A small, **read-only codebase Q&A agent**, inspired by Claude Code, running on a 9B model.
 You ask a question about a code repository, and the agent answers it by searching and reading the files itself.
 
-Built for the CMKL *41.601 Agentic AI* course. Not affiliated with Anthropic.
+Built for the CMKL *41.601 Agentic AI* course. Not affiliated with Anthropic again not related to Anthropic's Claude Code !!!
 
 > **Status: midterm (naive agent).** It is deliberately simple: no frameworks, no retries,
 > no error recovery, a minimal system prompt. Its failures are recorded on purpose and
