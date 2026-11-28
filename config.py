@@ -11,8 +11,8 @@ load_dotenv()
 # swapped in by editing .env. The defaults are Orion + Mango, which the assignment requires.
 BASE_URL = os.getenv("LLM_BASE_URL", "https://api.orion.cmkl.ai/v1")
 
-# Display name is "Mango 1.5-9B"; the exact API id is checked by test_connection.py.
-MODEL_ID = os.getenv("LLM_MODEL", "mango-1.5-9b")
+# Exact model id as listed on the Orion portal (with the space and capitals).
+MODEL_ID = os.getenv("LLM_MODEL", "Mango 1.5-9B")
 
 # Hard cap on loop iterations, so a confused model can't loop forever.
 MAX_STEPS = 10

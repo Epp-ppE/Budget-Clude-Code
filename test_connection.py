@@ -14,7 +14,8 @@ print("Using MODEL_ID =", config.MODEL_ID)
 # (a) Plain reply: no tools, just text back.
 response = chat([{"role": "user", "content": "Say hello in one short sentence."}])
 print("\n(a) Plain reply:", response.choices[0].message.content)
-print("    tokens:", response.usage)
+print("    finish_reason:", response.choices[0].finish_reason)  # "length" = ran out while thinking
+print("    tokens:", response.usage)  # completion_tokens_details.reasoning_tokens = thinking tokens
 
 # (b) Tool call: give one dummy tool and a question that needs it.
 dummy_tool = {
