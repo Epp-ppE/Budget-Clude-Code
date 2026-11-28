@@ -1,0 +1,123 @@
+"""The agent loop: ask the model, run the tools it asks for, feed results back, repeat.
+
+Midterm version, deliberately naive: minimal system prompt, no retries, no error handling,
+no argument validation. A bad tool call from the model crashes the run, and that is logged as a failure.
+"""
+import json
+import time
+from datetime import datetime
+from pathlib import Path
+
+import config
+from llm import chat
+from tools import TOOL_SCHEMAS, TOOLS
+
+# Minimal on purpose: rules like "search before answering" belong to the final's improved prompt.
+SYSTEM_PROMPT = "You answer questions about a code repository. Use the tools to look at the code."
+
+# One JSON file per query is saved here (git-ignored).
+LOG_DIR = Path(__file__).parent / "logs"
+
+
+def run_agent(query):
+    """Answer one question. Returns (answer, log); answer is None if MAX_STEPS ran out."""
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": query},
+    ]
+    log = {
+        "query": query,
+        "model": config.MODEL_ID,
+        "started_at": datetime.now().isoformat(timespec="seconds"),
+        "model_calls": [],
+        "tool_calls": [],
+    }
+    answer = None
+    stop_reason = "max_steps"  # stays this unless the model gives a final answer
+    start = time.time()
+
+    for step in range(1, config.MAX_STEPS + 1):
+        response = chat(messages, TOOL_SCHEMAS)
+        message = response.choices[0].message
+        log_model_call(log, step, response)
+        # Keep the model's own turn in the history, so next call it sees what it asked for.
+        messages.append(assistant_message(message))
+
+        # No tool calls = the model is done; its text is the final answer.
+        if not message.tool_calls:
+            answer = message.content
+            stop_reason = "answered"
+            break
+
+        for call in message.tool_calls:
+            name = call.function.name
+            args = json.loads(call.function.arguments)  # arguments arrive as a JSON string
+            result = TOOLS[name](**args)  # look up the tool by name and run it
+            # tool_call_id links this result to the call it answers.
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
+            log["tool_calls"].append(
+                {"step": step, "name": name, "args": args, "result_chars": len(result)}
+            )
+            print(f"  step {step}: {name}({json.dumps(args)}) -> {len(result)} chars")
+
+    log["answer"] = answer
+    log["stop_reason"] = stop_reason
+    log["steps"] = len(log["model_calls"])
+    log["num_tool_calls"] = len(log["tool_calls"])
+    log["prompt_tokens"] = sum(c["prompt_tokens"] for c in log["model_calls"])
+    log["completion_tokens"] = sum(c["completion_tokens"] for c in log["model_calls"])
+    log["reasoning_tokens"] = sum(c["reasoning_tokens"] for c in log["model_calls"])
+    log["seconds"] = round(time.time() - start, 1)
+    log["messages"] = messages  # full conversation, to reread exactly what the model saw
+    log["log_file"] = save_log(log)
+    return answer, log
+
+
+def assistant_message(message):
+    """Turn the model's reply into a plain dict we can send back next turn and save as JSON."""
+    turn = {"role": "assistant", "content": message.content}
+    if message.tool_calls:
+        turn["tool_calls"] = [
+            {
+                "id": call.id,
+                "type": "function",
+                "function": {"name": call.function.name, "arguments": call.function.arguments},
+            }
+            for call in message.tool_calls
+        ]
+    return turn
+
+
+def log_model_call(log, step, response):
+    """Record one model call: token counts, why it stopped, and its hidden reasoning text."""
+    message = response.choices[0].message
+    log["model_calls"].append(
+        {
+            "step": step,
+            "prompt_tokens": response.usage.prompt_tokens,
+            "completion_tokens": response.usage.completion_tokens,
+            "reasoning_tokens": response.usage.completion_tokens_details.reasoning_tokens,
+            "finish_reason": response.choices[0].finish_reason,
+            "tool_calls": [call.function.name for call in message.tool_calls or []],
+            # Orion returns thinking in a separate field; it shows *why* the model chose a tool.
+            "reasoning": getattr(message, "reasoning_content", None),
+        }
+    )
+
+
+def save_log(log):
+    """Write the log to logs/<timestamp>.json and return the file path."""
+    LOG_DIR.mkdir(exist_ok=True)
+    path = LOG_DIR / f"{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}.json"
+    path.write_text(json.dumps(log, indent=2, ensure_ascii=False), encoding="utf-8")
+    return str(path)
+
+
+if __name__ == "__main__":
+    # Quick manual check with one easy question: python agent.py
+    answer, log = run_agent("Which classes extend Piece?")
+    print("\nANSWER:\n", answer)
+    print(f"\nstop={log['stop_reason']} steps={log['steps']} tools={log['num_tool_calls']} "
+          f"tokens={log['prompt_tokens']}+{log['completion_tokens']} "
+          f"(reasoning {log['reasoning_tokens']}) time={log['seconds']}s")
+    print("log:", log["log_file"])
