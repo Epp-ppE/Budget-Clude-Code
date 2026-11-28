@@ -1,0 +1,96 @@
+[
+  {
+    "q": 1,
+    "level": "simple",
+    "run": 1,
+    "query": "Which classes extend Piece?",
+    "stop_reason": "answered",
+    "steps": 2,
+    "tools": [
+      "grep"
+    ],
+    "prompt_tokens": 1216,
+    "completion_tokens": 243,
+    "reasoning_tokens": 112,
+    "seconds": 2.3,
+    "answer": "\n\nBased on the search results, the following classes extend `Piece`:\n\n1. **Bishop** (`src/pieces/Bishop.java`)\n2. **King** (`src/pieces/King.java`)\n3. **Knight** (`src/pieces/Knight.java`)\n4. **Pawn** (`src/pieces/Pawn.java`)\n5. **Queen** (`src/pieces/Queen.java`)\n6. **Rook** (`src/pieces/Rook.java`)",
+    "log_file": "C:\\Code Archive\\Projects\\Budget-Clude-Code\\logs\\20261128-222001-617658.json"
+  },
+  {
+    "q": 2,
+    "level": "simple",
+    "run": 1,
+    "query": "What is the size of one board tile in pixels?",
+    "stop_reason": "answered",
+    "steps": 3,
+    "tools": [
+      "list_files",
+      "read_file"
+    ],
+    "prompt_tokens": 5447,
+    "completion_tokens": 268,
+    "reasoning_tokens": 158,
+    "seconds": 3.0,
+    "answer": "\n\nOne board tile has a size of **100 pixels** (a square). \n\nIn the Board.java file, the tileSize is defined as:\n```java\npublic final int tileSize = 100;\n```",
+    "log_file": "C:\\Code Archive\\Projects\\Budget-Clude-Code\\logs\\20261128-222004-583099.json"
+  },
+  {
+    "q": 3,
+    "level": "medium",
+    "run": 1,
+    "query": "What happens when a pawn reaches the last row of the board?",
+    "stop_reason": "answered",
+    "steps": 5,
+    "tools": [
+      "grep",
+      "read_file",
+      "grep",
+      "read_file"
+    ],
+    "prompt_tokens": 4681,
+    "completion_tokens": 624,
+    "reasoning_tokens": 434,
+    "seconds": 5.8,
+    "answer": "\n\nLet me check what `cols` is defined as:",
+    "log_file": "C:\\Code Archive\\Projects\\Budget-Clude-Code\\logs\\20261128-222010-350590.json"
+  },
+  {
+    "q": 4,
+    "level": "complex",
+    "run": 1,
+    "query": "How does the game decide that the game is over, and how does it tell checkmate from stalemate?",
+    "stop_reason": "empty_answer",
+    "steps": 9,
+    "tools": [
+      "list_files",
+      "list_files",
+      "list_files",
+      "list_files",
+      "grep",
+      "list_files",
+      "read_file",
+      "read_file"
+    ],
+    "prompt_tokens": 11080,
+    "completion_tokens": 928,
+    "reasoning_tokens": 683,
+    "seconds": 9.4,
+    "answer": null,
+    "log_file": "C:\\Code Archive\\Projects\\Budget-Clude-Code\\logs\\20261128-222019-714434.json"
+  },
+  {
+    "q": 5,
+    "level": "complex",
+    "run": 1,
+    "query": "Can a player castle while their king is in check? Explain with file and line numbers.",
+    "stop_reason": "empty_answer",
+    "steps": 1,
+    "tools": [],
+    "prompt_tokens": 551,
+    "completion_tokens": 78,
+    "reasoning_tokens": 75,
+    "seconds": 0.8,
+    "answer": "\n\n",
+    "log_file": "C:\\Code Archive\\Projects\\Budget-Clude-Code\\logs\\20261128-222020-470695.json"
+  }
+]
