@@ -12,11 +12,11 @@ from agent import LOG_DIR, run_agent
 
 # The 5 official queries, simple -> complex. "level" lets the final report success rate per level.
 QUERIES = [
-    {"level": "simple", "query": "TODO"},
-    {"level": "simple", "query": "TODO"},
-    {"level": "medium", "query": "TODO"},
-    {"level": "complex", "query": "TODO"},
-    {"level": "complex", "query": "TODO"},
+    {"level": "simple", "query": "Which classes extend Piece?"},
+    {"level": "simple", "query": "What is the size of one board tile in pixels?"},
+    {"level": "medium", "query": "What happens when a pawn reaches the last row of the board?"},
+    {"level": "complex", "query": "How does the game decide that the game is over, and how does it tell checkmate from stalemate?"},
+    {"level": "complex", "query": "Can a player castle while their king is in check? Explain with file and line numbers."},
 ]
 
 # How many times to run each query. The same query can give different results run to run,
