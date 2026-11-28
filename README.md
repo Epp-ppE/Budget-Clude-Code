@@ -32,10 +32,12 @@ pip install -r requirements.txt
 copy .env.example .env      # macOS/Linux: cp .env.example .env
 ```
 
-Put your API key in `.env`:
+Fill in `.env` (all three are required):
 
 ```
 LLM_API_KEY=your-key-here
+LLM_BASE_URL=https://api.orion.cmkl.ai/v1
+LLM_MODEL=Mango 1.5-9B
 ```
 
 Then check that the connection works:
@@ -48,8 +50,8 @@ This prints the available model ids, gets a plain reply, and checks that the mod
 
 ## Using a different model
 
-The defaults are the Orion API and Mango 1.5 9B, which the assignment requires.
-Any OpenAI-compatible provider works if you override the defaults in `.env`:
+The assignment uses the Orion API and Mango 1.5 9B.
+Any OpenAI-compatible provider works: change the values in `.env`, no code changes needed:
 
 ```
 LLM_BASE_URL=https://api.openai.com/v1
