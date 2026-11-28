@@ -46,7 +46,9 @@ def run_agent(query):
         # No tool calls = the model is done; its text is the final answer.
         if not message.tool_calls:
             answer = message.content
-            stop_reason = "answered"
+            # Label only, no reaction: Mango sometimes puts the answer in its reasoning and
+            # leaves content empty; logging that honestly keeps the success-rate metrics correct.
+            stop_reason = "answered" if answer and answer.strip() else "empty_answer"
             break
 
         for call in message.tool_calls:
