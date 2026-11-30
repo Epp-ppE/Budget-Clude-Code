@@ -1,0 +1,39 @@
+{
+  "query": "Which classes extend Piece?",
+  "model": "Mango 1.5-9B",
+  "started_at": "2026-11-30T23:54:57",
+  "model_calls": [
+    {
+      "step": 1,
+      "prompt_tokens": 538,
+      "completion_tokens": 40,
+      "reasoning_tokens": 37,
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "reasoning": "I need to find classes that extend Piece. Let me search for files that contain the word \"Piece\" to see where it's defined and then search for classes that extend it.\n"
+    }
+  ],
+  "tool_calls": [],
+  "answer": "\n\n",
+  "stop_reason": "empty_answer",
+  "steps": 1,
+  "num_tool_calls": 0,
+  "prompt_tokens": 538,
+  "completion_tokens": 40,
+  "reasoning_tokens": 37,
+  "seconds": 0.5,
+  "messages": [
+    {
+      "role": "system",
+      "content": "You answer questions about a code repository. Use the tools to look at the code."
+    },
+    {
+      "role": "user",
+      "content": "Which classes extend Piece?"
+    },
+    {
+      "role": "assistant",
+      "content": "\n\n"
+    }
+  ]
+}

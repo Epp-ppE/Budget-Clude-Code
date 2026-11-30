@@ -1,0 +1,39 @@
+{
+  "query": "What is the minimum size of the game window?",
+  "model": "Mango 1.5-9B",
+  "started_at": "2026-11-30T23:55:27",
+  "model_calls": [
+    {
+      "step": 1,
+      "prompt_tokens": 543,
+      "completion_tokens": 40,
+      "reasoning_tokens": 37,
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "reasoning": "I need to find what determines the minimum size of a game window in this codebase. This could be in configuration, constants, or initialization code. Let me search for clues.\n"
+    }
+  ],
+  "tool_calls": [],
+  "answer": "\n\n",
+  "stop_reason": "empty_answer",
+  "steps": 1,
+  "num_tool_calls": 0,
+  "prompt_tokens": 543,
+  "completion_tokens": 40,
+  "reasoning_tokens": 37,
+  "seconds": 0.5,
+  "messages": [
+    {
+      "role": "system",
+      "content": "You answer questions about a code repository. Use the tools to look at the code."
+    },
+    {
+      "role": "user",
+      "content": "What is the minimum size of the game window?"
+    },
+    {
+      "role": "assistant",
+      "content": "\n\n"
+    }
+  ]
+}

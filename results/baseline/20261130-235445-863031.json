@@ -1,0 +1,39 @@
+{
+  "query": "After the game is over, what stops a player from moving a piece? Trace it from the mouse release, with file and line numbers.",
+  "model": "Mango 1.5-9B",
+  "started_at": "2026-11-30T23:54:45",
+  "model_calls": [
+    {
+      "step": 1,
+      "prompt_tokens": 561,
+      "completion_tokens": 77,
+      "reasoning_tokens": 74,
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "reasoning": "The user is asking about a game where a player can move pieces, and they want to know what stops a player from moving a piece after the game is over. They want me to trace this from the mouse release event, with file and line numbers.\n\nLet me start by exploring the repository to understand what files we have and find where the game logic is.\n"
+    }
+  ],
+  "tool_calls": [],
+  "answer": "\n\n",
+  "stop_reason": "empty_answer",
+  "steps": 1,
+  "num_tool_calls": 0,
+  "prompt_tokens": 561,
+  "completion_tokens": 77,
+  "reasoning_tokens": 74,
+  "seconds": 0.7,
+  "messages": [
+    {
+      "role": "system",
+      "content": "You answer questions about a code repository. Use the tools to look at the code."
+    },
+    {
+      "role": "user",
+      "content": "After the game is over, what stops a player from moving a piece? Trace it from the mouse release, with file and line numbers."
+    },
+    {
+      "role": "assistant",
+      "content": "\n\n"
+    }
+  ]
+}
