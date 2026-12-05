@@ -25,6 +25,7 @@ def run_one(number, item, round_number):
     for key in ("stop_reason", "steps", "num_tool_calls", "prompt_tokens",
                 "completion_tokens", "reasoning_tokens", "seconds"):
         row[key] = log[key]
+    row["empty_retries"] = log.get("empty_retries", 0)  # .get: the baseline agent has no retries
     row["tools"] = [{"name": c["name"], "args": c["args"]} for c in log["tool_calls"]]
     row["answer"] = answer
     row["log_file"] = Path(log["log_file"]).name

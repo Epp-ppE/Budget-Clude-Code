@@ -1,7 +1,8 @@
 """The agent loop: ask the model, run the tools it asks for, feed results back, repeat.
 
-Midterm version, deliberately naive: minimal system prompt, no retries, no error handling,
-no argument validation. A bad tool call from the model crashes the run, and that is logged as a failure.
+Started as the naive midterm agent (git tag midterm-submission). Final-assignment patterns are
+added one at a time; so far: 1. empty-reply recovery. Still no argument validation, so a bad
+tool call from the model crashes the run, and that is logged as a failure.
 """
 import json
 import time
@@ -14,6 +15,13 @@ from tools import TOOL_SCHEMAS, TOOLS
 
 # Minimal on purpose: rules like "search before answering" belong to the final's improved prompt.
 SYSTEM_PROMPT = "You answer questions about a code repository. Use the tools to look at the code."
+
+# Sent when the model replies with no text and no tool call (Mango often leaves the answer
+# in its hidden reasoning). It names the problem, so it is a corrected request, not the same one again.
+EMPTY_REPLY_NUDGE = (
+    "Your last reply was empty. Write your final answer to the question as plain text now, "
+    "based on the tool results above."
+)
 
 # One JSON file per query is saved here (git-ignored).
 LOG_DIR = Path(__file__).parent / "logs"
@@ -31,6 +39,7 @@ def run_agent(query):
         "started_at": datetime.now().isoformat(timespec="seconds"),
         "model_calls": [],
         "tool_calls": [],
+        "empty_retries": 0,
     }
     answer = None
     stop_reason = "max_steps"  # stays this unless the model gives a final answer
@@ -46,9 +55,15 @@ def run_agent(query):
         # No tool calls = the model is done; its text is the final answer.
         if not message.tool_calls:
             answer = message.content
-            # Label only, no reaction: Mango sometimes puts the answer in its reasoning and
-            # leaves content empty; logging that honestly keeps the success-rate metrics correct.
-            stop_reason = "answered" if answer and answer.strip() else "empty_answer"
+            is_empty = not (answer and answer.strip())
+            # Pattern 1: an empty reply gets one corrective message and another try,
+            # instead of ending the run with nothing for the user.
+            if is_empty and log["empty_retries"] < config.MAX_EMPTY_RETRIES:
+                log["empty_retries"] += 1
+                messages.append({"role": "user", "content": EMPTY_REPLY_NUDGE})
+                print(f"  step {step}: empty reply -> asking again")
+                continue
+            stop_reason = "empty_answer" if is_empty else "answered"
             break
 
         for call in message.tool_calls:
