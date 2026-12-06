@@ -73,5 +73,4 @@ version. Citation verifier also not built: the remaining partials are wrong stat
 mostly wrong line numbers.
 
 **Still to do:** report (metrics, ≥ 3 traces, ≥ 1 failing query, cost analysis), architecture
-diagram, update the root README (still describes the midterm), tag `final-submission`, submit,
-book a demo slot (Dec 9-15).
+diagram, update the root README (still describes the midterm), tag `final-submission`, submit. Demo booked for 2026-12-10 (Dec 9 = prep day).
