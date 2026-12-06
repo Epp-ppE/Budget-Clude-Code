@@ -4,6 +4,9 @@ Every tool returns a plain string, because that string is sent back to the model
 Pattern 3 (input validation): each tool checks its arguments first. A bad argument gets a
 message starting with "Error:" that says what is wrong and how to fix it, so the model can
 correct itself, and the agent can count these in its log.
+Pattern 4 (error recovery for empty search results): when a search finds nothing, or only
+looks at part of the repository, the result adds a line starting with "Hint:" that says how
+to search again, so a narrow search is not mistaken for "it is not in the code".
 """
 import os
 
@@ -33,6 +36,11 @@ def _inside_repo(path):
 
 OUTSIDE_REPO = "Error: '{}' is outside the repository. Only files inside the repository can be read."
 
+# Pattern 4: added when a glob has no '**', because then it only looks at one folder level
+# (3b Q6 r3 listed '*', saw 2 top-level files and said the repository had no code).
+ONE_LEVEL_HINT = ("Hint: without '**' a pattern only matches one folder level, not subfolders. "
+                  "Use '**/' in front (e.g. '**/*') to include all subfolders.")
+
 
 def list_files(pattern):
     """Return every file in target_repo matching a glob pattern (e.g. '**/*'), one per line."""
@@ -48,9 +56,10 @@ def list_files(pattern):
         paths = sorted(_relative(p) for p in config.TARGET_REPO.glob(pattern) if p.is_file())
     except ValueError:  # e.g. 'src/**.java': before Python 3.13, '**' must be a whole folder part
         return f"Error: invalid glob pattern: {pattern}. '**' must be a whole folder part, e.g. '**/*'."
-    if not paths:
-        return f"No files match: {pattern}"
-    return "\n".join(paths)
+    result = "\n".join(paths) if paths else f"No files match: {pattern}"
+    if "**" not in pattern:
+        result += "\n" + ONE_LEVEL_HINT
+    return result
 
 
 def grep(pattern):
@@ -62,6 +71,7 @@ def grep(pattern):
     if not pattern:
         return "Error: empty pattern. Give the exact text to search for, e.g. a function name."
     matches = []
+    near = []  # Pattern 4: lines that match only when capitals are ignored
     for path in sorted(config.TARGET_REPO.rglob("*")):
         if not path.is_file():
             continue
@@ -71,6 +81,10 @@ def grep(pattern):
         for number, line in enumerate(lines, start=1):
             if pattern in line:
                 matches.append(f"{_relative(path)}:{number}: {line.strip()}")
+            elif pattern.lower() in line.lower():
+                near.append((path, number, line))
+    if not matches and near:
+        return f"No exact matches for: {pattern}\n" + _case_hint(pattern, near)
     if not matches:
         # Only on no match, so plain-text searches like "a || b" that do match are never blocked.
         used = sorted(REGEX_CHARS & set(pattern))
@@ -80,6 +94,25 @@ def grep(pattern):
                     "Search for one plain word or name instead.")
         return f"No matches for: {pattern}"
     return "\n".join(matches)
+
+
+def _case_hint(pattern, near):
+    """Pattern 4: say how the text is really spelled, so the model can search again exactly.
+
+    Searches were often lowercase ('castle', 'minimum') while the code had capitals, and the
+    model concluded "not in the code". Prompt rule 4 asked it to try other capitals; it didn't.
+    """
+    spellings = []
+    for _, _, line in near:
+        start = line.lower().index(pattern.lower())
+        spelling = line[start:start + len(pattern)]  # the text as written in the file
+        if spelling not in spellings:
+            spellings.append(spelling)
+    path, number, _ = near[0]
+    shown = ", ".join(f"'{s}'" for s in spellings[:3])
+    return (f"Hint: matching lines if capitals are ignored: {len(near)}, spelled {shown} "
+            f"(first at {_relative(path)}:{number}). grep is case-sensitive: "
+            "search again with the exact spelling.")
 
 
 def read_file(path, start_line=1, end_line=None):

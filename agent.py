@@ -4,7 +4,8 @@ Started as the naive midterm agent (git tag midterm-submission). Final-assignmen
 added one at a time; so far: 1. empty-reply recovery (1b: the retry message depends on
 whether any tool has been called yet), 2. improved system prompt, 3. guardrails: a bad tool
 call becomes an error message instead of a crash, tools check their arguments (tools.py),
-and a final answer given without searching is refused once.
+and a final answer given without searching is refused once, 4. error recovery for empty
+search results: tools add a "Hint:" line saying how to search again (tools.py).
 """
 import json
 import time
@@ -122,7 +123,8 @@ def run_agent(query):
             messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
             log["tool_calls"].append(
                 {"step": step, "name": name, "args": args, "result_chars": len(result),
-                 "error": result.startswith("Error:")}  # pattern 3: count blocked/bad calls
+                 "error": result.startswith("Error:"),  # pattern 3: count blocked/bad calls
+                 "hint": "\nHint:" in result}            # pattern 4: count search hints
             )
             print(f"  step {step}: {name}({json.dumps(args)}) -> {len(result)} chars")
 
@@ -131,6 +133,7 @@ def run_agent(query):
     log["steps"] = len(log["model_calls"])
     log["num_tool_calls"] = len(log["tool_calls"])
     log["tool_errors"] = sum(c["error"] for c in log["tool_calls"])
+    log["tool_hints"] = sum(c["hint"] for c in log["tool_calls"])
     log["prompt_tokens"] = sum(c["prompt_tokens"] for c in log["model_calls"])
     log["completion_tokens"] = sum(c["completion_tokens"] for c in log["model_calls"])
     log["reasoning_tokens"] = sum(c["reasoning_tokens"] for c in log["model_calls"])
