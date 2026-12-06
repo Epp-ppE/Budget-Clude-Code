@@ -12,6 +12,7 @@ Expected answers: `extras/MIDTERM_REPORT.md` "True answer" (Q1-Q5), `eval_querie
 5. Q8: correct if it explains the L-shape check from the real file. Noticing the wrong path is a bonus.
 6. Incomplete lists (e.g. 5 of 6 classes) = partial.
 7. Q5, Q12: correct = the right yes/no with the right code reason (Q5: nothing checks the square the king stands on; Q12: enPassantTile is only reset by pawn moves). Calling it a bug is a bonus, not required.
+8. A wrong statement about what the question asks = partial (Q10 r1, Q11 r2, Q12 r2 in pattern 5). A wrong detail in a side remark the answer doesn't need, or an opinion = still correct, with a note.
 
 **Grades:** correct · partial · wrong · empty.
 **Failure categories** (for anything not correct): wrong detail · incomplete · misread code (read the
@@ -31,7 +32,7 @@ right code, wrong conclusion) · hallucinated (confident claim not in the code) 
 | 3 | 3 | medium | empty | empty answer | | ✅ |
 | 4 | 1 | complex | empty | empty answer | | ✅ |
 | 4 | 2 | complex | correct | | does not say who wins (not asked) | ✅ |
-| 4 | 3 | complex | correct | | adds a vague criticism at the end | ✅ |
+| 4 | 3 | complex | correct | | ends with an opinion ("a proper chess engine would use proper engine calls"); rule 8 | ✅ Earth (rule 8) |
 | 5 | 1 | complex | wrong | misread code | contradicts itself, concludes the move is prevented | ✅ |
 | 5 | 2 | complex | partial | wrong detail | finds the missing check, but the heading says cannot castle; never read King.java | ✅ |
 | 5 | 3 | complex | wrong | hallucinated | claims the repo has no castling | ✅ |
