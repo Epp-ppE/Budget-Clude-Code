@@ -1,21 +1,45 @@
 """The agent's three read-only tools, their JSON schemas, and the registry the loop uses.
 
 Every tool returns a plain string, because that string is sent back to the model as-is.
-Midterm: no input validation, no output trimming (both are final-assignment patterns).
+Pattern 3 (input validation): each tool checks its arguments first. A bad argument gets a
+message starting with "Error:" that says what is wrong and how to fix it, so the model can
+correct itself, and the agent can count these in its log.
 """
 import os
 
 import config
 
+# Characters that mean something in a regex but are rare in plain-text searches.
+# grep is plain text, so a no-match search containing these was probably meant as a regex.
+REGEX_CHARS = set("|*\\^$[](){}+?")
+
 
 def _relative(path):
-    """Show paths relative to target_repo (e.g. 'src/main/Board.java'), with forward slashes,
+    """Show paths relative to target_repo (e.g. 'src/app/main.py'), with forward slashes,
     so the model sees short paths it can pass straight back into read_file."""
     return os.path.relpath(path, config.TARGET_REPO).replace("\\", "/")
 
 
+def _inside_repo(path):
+    """Pattern 3 guardrail: True if `path` stays inside target_repo.
+
+    resolve() turns '..' into the real location first, so '../x' and absolute paths
+    ('C:/...', '/etc/...') are caught however they are written.
+    """
+    repo = config.TARGET_REPO.resolve()
+    full = (repo / path).resolve()
+    return full == repo or repo in full.parents
+
+
+OUTSIDE_REPO = "Error: '{}' is outside the repository. Only files inside the repository can be read."
+
+
 def list_files(pattern):
-    """Return every file in target_repo matching a glob pattern (e.g. '**/*.java'), one per line."""
+    """Return every file in target_repo matching a glob pattern (e.g. '**/*.py'), one per line."""
+    if not pattern or not pattern.strip():
+        return "Error: empty pattern. Use a glob pattern such as '**/*' for all files."
+    if not _inside_repo(pattern):
+        return OUTSIDE_REPO.format(pattern)
     paths = sorted(_relative(p) for p in config.TARGET_REPO.glob(pattern) if p.is_file())
     if not paths:
         return f"No files match: {pattern}"
@@ -25,9 +49,11 @@ def list_files(pattern):
 def grep(pattern):
     """Return every line in target_repo containing the text `pattern`, as 'path:line: text'.
 
-    Plain substring match, not regex: a malformed regex from the model would crash the run,
-    and catching that would be error handling, which the midterm doesn't allow.
+    Plain substring match, not regex: a malformed regex from the model would crash the run.
     """
+    # An empty pattern is "in" every line, so it would send the whole repository to the model.
+    if not pattern:
+        return "Error: empty pattern. Give the exact text to search for, e.g. a function name."
     matches = []
     for path in sorted(config.TARGET_REPO.rglob("*")):
         if not path.is_file():
@@ -39,6 +65,12 @@ def grep(pattern):
             if pattern in line:
                 matches.append(f"{_relative(path)}:{number}: {line.strip()}")
     if not matches:
+        # Only on no match, so plain-text searches like "a || b" that do match are never blocked.
+        used = sorted(REGEX_CHARS & set(pattern))
+        if used:
+            return (f"Error: no matches for: {pattern}\n"
+                    f"grep is plain text, not regex, so {' '.join(used)} are searched literally. "
+                    "Search for one plain word or name instead.")
         return f"No matches for: {pattern}"
     return "\n".join(matches)
 
@@ -47,14 +79,22 @@ def read_file(path, start_line=1, end_line=None):
     """Return lines start_line..end_line (1-based, inclusive) of a file, each prefixed with its number.
 
     Without end_line, reads to the end of the file. Line numbers let the model cite file:line.
-    Known midterm gap: the path is not checked, so '../' can escape target_repo.
     """
+    # Pattern 3: checked before the file is touched, so '../.env' is never opened.
+    if not _inside_repo(path):
+        return OUTSIDE_REPO.format(path)
     file = config.TARGET_REPO / path
     if not file.is_file():
         return f"File not found: {path}"
     lines = file.read_text(encoding="utf-8", errors="ignore").splitlines()
     if end_line is None:
         end_line = len(lines)
+    # Pattern 3: an impossible range would return an empty string, which tells the model nothing.
+    if not isinstance(start_line, int) or not isinstance(end_line, int):
+        return "Error: start_line and end_line must be whole numbers."
+    if start_line < 1 or start_line > len(lines) or end_line < start_line:
+        return (f"Error: lines {start_line}-{end_line} are not in {path}. "
+                f"The file has {len(lines)} lines (1-{len(lines)}).")
     selected = lines[start_line - 1:end_line]
     return "\n".join(f"{number}: {line}" for number, line in enumerate(selected, start=start_line))
 
@@ -72,7 +112,7 @@ TOOL_SCHEMAS = [
                 "properties": {
                     "pattern": {
                         "type": "string",
-                        "description": "Glob pattern, e.g. '**/*.java' for all Java files.",
+                        "description": "Glob pattern, e.g. '**/*' for all files or '**/*.py' for all Python files.",
                     },
                 },
                 "required": ["pattern"],
@@ -106,7 +146,7 @@ TOOL_SCHEMAS = [
                 "properties": {
                     "path": {
                         "type": "string",
-                        "description": "File path relative to the repository root, e.g. 'src/main/Board.java'.",
+                        "description": "File path relative to the repository root, e.g. 'src/app/main.py'.",
                     },
                     "start_line": {
                         "type": "integer",

@@ -2,8 +2,9 @@
 
 Started as the naive midterm agent (git tag midterm-submission). Final-assignment patterns are
 added one at a time; so far: 1. empty-reply recovery (1b: the retry message depends on
-whether any tool has been called yet), 2. improved system prompt. Still no argument validation, so a bad
-tool call from the model crashes the run, and that is logged as a failure.
+whether any tool has been called yet), 2. improved system prompt, 3. guardrails: a bad tool
+call becomes an error message instead of a crash, tools check their arguments (tools.py),
+and a final answer given without searching is refused once.
 """
 import json
 import time
@@ -42,6 +43,17 @@ NUDGE_AFTER_TOOLS = (
     "based on what you found."
 )
 
+# Pattern 3 (answer guardrail): sent when a final answer breaks a process rule the model
+# ignored in the prompt (rules 1 and 6). Code checks the rule instead of hoping it is followed.
+GUARD_NO_TOOLS = (
+    "You answered without looking at the code. Use the tools to check the code first, "
+    "then answer from what you find."
+)
+GUARD_ANNOUNCE = (
+    "You said what you would do next but did not do it. Call a tool now, "
+    "or write your final answer as plain text."
+)
+
 # One JSON file per query is saved here (git-ignored).
 LOG_DIR = Path(__file__).parent / "logs"
 
@@ -60,6 +72,7 @@ def run_agent(query):
         "tool_calls": [],
         "empty_retries": 0,
         "nudge_kinds": [],  # which nudge each retry used, so results can be split by case
+        "guard_hits": [],   # pattern 3: which answer guard fired ("no_tools" / "announce_only")
     }
     answer = None
     stop_reason = "max_steps"  # stays this unless the model gives a final answer
@@ -89,17 +102,27 @@ def run_agent(query):
                 messages.append({"role": "user", "content": nudge})
                 print(f"  step {step}: empty reply -> asking again ({kind})")
                 continue
+            # Pattern 3: refuse a bad final answer once. Not on the last step, because then
+            # there is no step left to answer again, and a refused answer would be lost.
+            problem = None if is_empty else check_answer(answer, log)
+            if (problem and len(log["guard_hits"]) < config.MAX_GUARD_RETRIES
+                    and step < config.MAX_STEPS):
+                kind, nudge = problem
+                log["guard_hits"].append(kind)
+                messages.append({"role": "user", "content": nudge})
+                print(f"  step {step}: answer refused -> asking again ({kind})")
+                continue
             stop_reason = "empty_answer" if is_empty else "answered"
             break
 
         for call in message.tool_calls:
             name = call.function.name
-            args = json.loads(call.function.arguments)  # arguments arrive as a JSON string
-            result = TOOLS[name](**args)  # look up the tool by name and run it
+            args, result = run_tool(name, call.function.arguments)
             # tool_call_id links this result to the call it answers.
             messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
             log["tool_calls"].append(
-                {"step": step, "name": name, "args": args, "result_chars": len(result)}
+                {"step": step, "name": name, "args": args, "result_chars": len(result),
+                 "error": result.startswith("Error:")}  # pattern 3: count blocked/bad calls
             )
             print(f"  step {step}: {name}({json.dumps(args)}) -> {len(result)} chars")
 
@@ -107,6 +130,7 @@ def run_agent(query):
     log["stop_reason"] = stop_reason
     log["steps"] = len(log["model_calls"])
     log["num_tool_calls"] = len(log["tool_calls"])
+    log["tool_errors"] = sum(c["error"] for c in log["tool_calls"])
     log["prompt_tokens"] = sum(c["prompt_tokens"] for c in log["model_calls"])
     log["completion_tokens"] = sum(c["completion_tokens"] for c in log["model_calls"])
     log["reasoning_tokens"] = sum(c["reasoning_tokens"] for c in log["model_calls"])
@@ -114,6 +138,35 @@ def run_agent(query):
     log["messages"] = messages  # full conversation, to reread exactly what the model saw
     log["log_file"] = save_log(log)
     return answer, log
+
+
+def run_tool(name, arguments):
+    """Run one tool call and return (args, result). Pattern 3: anything wrong with the call
+    itself becomes an "Error:" message the model can read and fix, instead of crashing the run."""
+    try:
+        args = json.loads(arguments or "{}")  # arguments arrive as a JSON string
+    except json.JSONDecodeError:
+        return arguments, f"Error: the arguments are not valid JSON: {arguments}"
+    if name not in TOOLS:
+        return args, f"Error: unknown tool '{name}'. The tools are: {', '.join(TOOLS)}."
+    if not isinstance(args, dict):
+        return args, "Error: the arguments must be a JSON object, e.g. {\"pattern\": \"name\"}."
+    try:
+        return args, TOOLS[name](**args)  # look up the tool by name and run it
+    except TypeError as error:  # a missing or unknown argument name
+        return args, f"Error: wrong arguments for {name}: {error}"
+
+
+def check_answer(answer, log):
+    """Pattern 3 answer guardrail: return (kind, message) if this final answer should be
+    refused, or None if it is acceptable. Both checks are generic, for any repository."""
+    if not log["tool_calls"]:
+        return "no_tools", GUARD_NO_TOOLS
+    # Short and starting like a plan ("Let me search…"): an announcement, not an answer.
+    text = answer.strip().lower()
+    if len(text) < 300 and text.startswith(("let me", "i'll", "i will")):
+        return "announce_only", GUARD_ANNOUNCE
+    return None
 
 
 def assistant_message(message):

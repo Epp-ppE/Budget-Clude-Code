@@ -21,6 +21,10 @@ MAX_STEPS = 10
 # One is enough to test the idea; more would mostly spend tokens on a model that is stuck.
 MAX_EMPTY_RETRIES = 1
 
+# Final pattern 3 (guardrails): how many final answers per run may be refused (answer given
+# without any tool call, or only "Let me…"). One, so a stubborn model can't loop on it.
+MAX_GUARD_RETRIES = 1
+
 # The only folder the tools are allowed to read. Built from this file's location,
 # so it works no matter which directory the notebook is started from.
 TARGET_REPO = Path(__file__).parent / "target_repo"
