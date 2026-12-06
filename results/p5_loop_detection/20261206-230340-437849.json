@@ -1,0 +1,170 @@
+{
+  "query": "What happens when a pawn reaches the last row of the board?",
+  "model": "Mango 1.5-9B",
+  "started_at": "2026-12-06T23:03:22",
+  "model_calls": [
+    {
+      "step": 1,
+      "prompt_tokens": 710,
+      "completion_tokens": 100,
+      "reasoning_tokens": 71,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "list_files"
+      ],
+      "reasoning": "The user is asking about what happens when a pawn reaches the last row of the board. This is a question about chess rules, specifically pawn promotion. I need to search through the code to find references to pawns, promotion, or board endgame logic.\n\nLet me first list the files in the repository to understand what we're working with.\n"
+    },
+    {
+      "step": 2,
+      "prompt_tokens": 850,
+      "completion_tokens": 179,
+      "reasoning_tokens": 147,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "read_file"
+      ],
+      "reasoning": "Based on the list_files, it looks like the chess game code structure is in `src/main/` directory and there are also `src/pieces/` directory that likely contains JavaScript or similar code. The board game logic seems to be primarily handled by `src/main/`, particularly `src/main/Board.java`.\n\nSince the question is about what happens when a pawn reaches the last row of the board, I should look at:\n1. The Pawn class in src/pieces/\n2. The Board class in src/main\n3. The Move class which might handle the movement logic\n\nThese files likely contain the game rules. Let me read these files to understand what happens when a pawn reaches the last row.\n"
+    },
+    {
+      "step": 3,
+      "prompt_tokens": 1486,
+      "completion_tokens": 67,
+      "reasoning_tokens": 36,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "read_file"
+      ],
+      "reasoning": "There is no special logic in the Pawn class to handle what happens when a pawn reaches the last row. Let me check other pieces and see if there's a promotion mechanism:\n"
+    },
+    {
+      "step": 4,
+      "prompt_tokens": 5045,
+      "completion_tokens": 1991,
+      "reasoning_tokens": 1719,
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "reasoning": "Based on my analysis, when a pawn reaches the last row of the board in this implementation:\n\n1. **Promotion is triggered**: At line 120 of Board.java, when `move.newrow == promotionTile` (which is 0 for white pawns and 7 for black pawns - effectively the last row), the `promotePawn` method is called.\n\n2. **In promotePawn (line 139-142)**: A new Queen piece is added to the board, and the pawn piece is removed from the board.\n\n3. **No stalemate check after promotion**: When promotePawn is called, it does NOT call `handleGameOver()` or check for stalemate after the promotion is made. The code at line 121 shows:\n```java\nif (move.newrow == promotionTile){\n    // promotion\n    promotePawn(move);\n}\n```\nAnd there's no `handleGameOver();` call after the promotion - this is a bug in the code!\n\n**The answer**: When a pawn reaches the last row, it is **promoted to a Queen**, but there's a bug - the code does NOT switch turns or check for game over/stalemate after promotion, since `promotePawn` method doesn't call `handleGameOver()`. The code only calls `switchTurn()` and `handleGameOver()` if `move.newrow != promotionTile` (i.e., if the pawn doesn't reach the last row).\n\nActually, looking more carefully at lines 119-125 of Board.java:\n```java\nelse {\n   this.enPassantTile = -1;\n}\n// promotion\nint promotionTile = (move.piece.isWhite ? 0 : cols - 1);\nif (move.newrow == promotionTile){\n    // promotion\n    promotePawn(move);\n}\n\nmove.piece.col = move.newcol;\nmove.piece.row = move.newrow;\n...\nswitchTurn();\nhandleGameOver();\n```\n\nSo promotion happens, the piece is removed, a Queen is added, AND THEN `switchTurn()` and `handleGameOver()` are called. So actually it does seem to work correctly at first glance.\n\nBut there's an issue at line 110-119 of Board.java - the `enPassant` logic happens BEFORE the promotion check. This is correct because en passant can only happen if the pawn moved 2 spaces (which we check at line 115). So if promotion happens, the enPassantTile is already set.\n\nBut wait - there's still an issue. When promotePawn is called:\n- It doesn't reset `enPassantTile` to -1\n- The promotion happens at the LAST moment, after en passant logic\n\nActually, I think the main issue is that `promotePawn` doesn't reset `enPassantTile`. Let me verify this.\n\nActually, re-reading the code, I think there's a subtle issue. When a pawn promotes:\n\n1. At line 112-114, if en passant occurred, a capture is set.\n2. At line 115-118, if double move, enPassantTile is set, otherwise -1.\n3. Then promotion is checked at line 121-125.\n4. Then at line 127-129, the piece is moved.\n5. At line 132, isFirstMove is set to false.\n6. At line 134-136, capture, switchTurn, handleGameOver are called.\n\nThe issue is that if a pawn promotes from the last row (via promotion), the promotion happens AFTER en passant checks. But the pawn has already moved to the last row in `move.newrow`, so promotionTile (0 or 7 or 7) is checked correctly.\n\nI think the main takeaway is:\n- A pawn promoted to the Queen\n- Queen is added to pieceList\n- Pawn is removed from pieceList\n\nLet me see if there's an issue with the promotion logic...\n\nLooking at lines 121-125:\n```java\nint promotionTile = (move.piece.isWhite ? 0 : cols - 1);\nif (move.newrow == promotionTile){\n    // promotion\n    promotePawn(move);\n}\n```\n\nFor white pawns, promotionTile = 0 (row 0, the first row from the bottom).\nFor black pawns, promotionTile = cols - 1 = 7 (row 7, the last row from the bottom).\n\nSo white pawns promote at row 0, and black pawns promote at row 7 (the \"last\" row from black's perspective). This is correct!\n\nHmm, I think I need to look at this differently. The assignment asks \"What happens when a pawn reaches the last row of the board?\" The obvious answer is: it promotes to a Queen. But there might be some subtlety or bug I should mention.\n\nLet me verify if there are any issues with the promotion mechanism. Actually, looking at the code again, I think it's mostly correct - a pawn that moves to the last row (row 7 for black, row 0 for white) will trigger promotion to a Queen.\n\nActually, wait. I missed something. Let me re-read the promotion code more carefully. Is there an issue where promotion might not work correctly?\n\nLooking at Board.java line 59-77:\n```java\npublic void makeMove(Move move){\n\n    if (move.piece.name.equals(\"Pawn\")){\n        this.movePawn(move);\n    } ...\n}\n```\n\nAnd movePawn at line 108-137:\n```java\npublic void movePawn(Move move){\n\n    // en passant\n    int dir = (move.piece.isWhite ? -1 : 1);\n    if (this.getTileNumber(move.newcol, move.newrow) == this.enPassantTile){\n        move.capture = this.getPiece(move.newcol, move.newrow - dir);\n    }\n    if (Math.abs(move.newrow - move.oldrow) == 2){\n        this.enPassantTile = this.getTileNumber(move.newcol, move.newrow - dir);\n    } else {\n        this.enPassantTile = -1;\n    }\n    // promotion\n    int promotionTile = (move.piece.isWhite ? 0 : cols - 1);\n    if (move.newrow == promotionTile){\n        // promotion\n        promotePawn(move);\n    }\n\n    move.piece.col = move.newcol;\n    move.piece.row = move.newrow;\n    move.piece.xPos = move.newcol * tileSize;\n    move.piece.yPos = move.newrow * tileSize;\n\n    move.piece.isFirstMove = false;\n\n    capture(move.capture);\n    switchTurn();\n    handleGameOver();\n}\n```\n\nThe code seems to handle promotion correctly. The promotion happens when the pawn reaches the last row (row 7 for black promoting white pieces - wait, no, for black pawns moving up from row 6 to row 0, they promote at row 0). \n\nActually, I think the main issue is that there doesn't seem to be any obvious bugs related to pawn promotion. It promotes to a Queen correctly.\n\nNow, let me re-read the question: \"What happens when a pawn reaches the last row of the board?\" \n\nThe answer based on the code is:\n- The pawn is **promoted to a Queen**\n- A Queen piece is added to the board at the pawn's new position\n- The Queen has the same color/runs as the pawn\n- The pawn on the board is removed (captured essentially)\n\nThis is all implemented in Board.java lines 119-125 where promotePawn is called, and in promotePawn (lines 139-142) where the Queen is added and the pawn is removed.\n\nThe code seems to work correctly for pawn promotion!\n"
+    }
+  ],
+  "tool_calls": [
+    {
+      "step": 1,
+      "name": "list_files",
+      "args": {
+        "pattern": "**/*"
+      },
+      "result_chars": 333,
+      "error": false,
+      "hint": false,
+      "repeat": false
+    },
+    {
+      "step": 2,
+      "name": "read_file",
+      "args": {
+        "path": "src/pieces/Pawn.java"
+      },
+      "result_chars": 1842,
+      "error": false,
+      "hint": false,
+      "repeat": false
+    },
+    {
+      "step": 3,
+      "name": "read_file",
+      "args": {
+        "path": "src/main/Board.java"
+      },
+      "result_chars": 10360,
+      "error": false,
+      "hint": false,
+      "repeat": false
+    }
+  ],
+  "empty_retries": 0,
+  "nudge_kinds": [],
+  "guard_hits": [],
+  "repeat_blocks": 0,
+  "forced": null,
+  "answer": "\n\nBased on my analysis of the code, when a pawn reaches the last row of the board, the following happens:\n\n**The pawn is promoted to a Queen.**\n\nHere's the implementation in detail:\n\nIn **Board.java** (lines 119-125), after a pawn moves:\n```java\n// promotion\nint promotionTile = (move.piece.isWhite ? 0 : cols - 1);\nif (move.newrow == promotionTile){\n    // promotion\n    promotePawn(move);\n}\n```\n\n**The `promotePawn` method** (lines 139-142):\n```java\npublic void promotePawn(Move move){\n    pieceList.add(new Queen(this, move.newcol, move.newrow, move.piece.isWhite));\n    capture(move.piece);\n}\n```\n\nThis:\n1. Creates a new `Queen` piece at the pawn's new position (`move.newcol`, `move.newrow`)\n2. Preserves the pawn's color (isWhite property)\n3. Captures (removes) the pawn from the board\n\nSo a pawn that reaches row 7 (black's last row) or row 0 (white's last row) gets replaced by a Queen of the same color.",
+  "stop_reason": "answered",
+  "steps": 4,
+  "num_tool_calls": 3,
+  "tool_errors": 0,
+  "tool_hints": 0,
+  "prompt_tokens": 8091,
+  "completion_tokens": 2337,
+  "reasoning_tokens": 1973,
+  "seconds": 17.8,
+  "messages": [
+    {
+      "role": "system",
+      "content": "You answer questions about a code repository by reading its code with the tools.\n\nRules:\n1. Always search the code with the tools before answering. Never answer from memory.\n2. Answer with what THIS code does, not with general rules or common practice. If the code differs from the usual rules, say so: it may be a bug.\n3. Support each claim with file:line taken from a tool result you received. Do not cite lines you have not read.\n4. grep matches plain text exactly: no regex, and capitals matter. If a search finds nothing, try another spelling or capitalization (for example \"user\" and \"User\").\n5. If the code does not contain something, say clearly that it is not there. Do not guess.\n6. Do not announce a next step without doing it: either call a tool, or write your final answer as plain text."
+    },
+    {
+      "role": "user",
+      "content": "What happens when a pawn reaches the last row of the board?"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9d682b9d1c9dcac6",
+          "type": "function",
+          "function": {
+            "name": "list_files",
+            "arguments": "{\"pattern\": \"**/*\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-9d682b9d1c9dcac6",
+      "content": ".gitattributes\nREADME.md\nsrc/main/Board.java\nsrc/main/CheckScanner.java\nsrc/main/Input.java\nsrc/main/Main.java\nsrc/main/Move.java\nsrc/pieces/Bishop.java\nsrc/pieces/King.java\nsrc/pieces/Knight.java\nsrc/pieces/Pawn.java\nsrc/pieces/Queen.java\nsrc/pieces/Rook.java\nsrc/pieces/piece.java\nsrc/res/chess_pieces.png\nsrc/res/package-info.java"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-860ce7e8897f122d",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\": \"src/pieces/Pawn.java\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-860ce7e8897f122d",
+      "content": "1: package src.pieces;\n2: \n3: import src.main.Board;\n4: \n5: import java.awt.image.BufferedImage;\n6: \n7: public class Pawn extends Piece{\n8:     public Pawn(Board board, int col, int row, boolean isWhite){\n9:         super(board);\n10:         this.col = col;\n11:         this.row = row;\n12:         this.xPos = col * board.tileSize;\n13:         this.yPos = row * board.tileSize;\n14: \n15:         this.isWhite = isWhite;\n16:         this.name = \"Pawn\";\n17: \n18:         this.sprite = sheet.getSubimage(5*sheetScale, (isWhite ? 0 : sheetScale), sheetScale, sheetScale).getScaledInstance(board.tileSize, board.tileSize, BufferedImage.SCALE_SMOOTH);\n19:     }\n20: \n21:     public boolean isValidMovement(int col, int row){\n22:         int dir = (isWhite ? -1 : 1);\n23:         // push pawn 1\n24:         if (col == this.col && row == this.row + dir && board.getPiece(col, row) == null){\n25:             return true;\n26:         } \n27:         // push pawn 2\n28:         if (col == this.col && row == this.row + 2*dir && this.isFirstMove && board.getPiece(col, row) == null && board.getPiece(col, row - dir) == null){\n29:             return true;\n30:         }\n31:         // capture\n32:         if (Math.abs(col - this.col) == 1 && row == this.row + dir && board.getPiece(col, row) != null){\n33:             return true;\n34:         }\n35:         // en passant left\n36:         if (board.getTileNumber(col, row) == board.enPassantTile && col == this.col - 1 && row == this.row + dir && board.getPiece(col, row - dir) != null){\n37:             return true;\n38:         }\n39:         // en passant right\n40:         if (board.getTileNumber(col, row) == board.enPassantTile && col == this.col + 1 && row == this.row + dir && board.getPiece(col, row - dir) != null){\n41:             return true;\n42:         }\n43:         return false;\n44:     }\n45: }"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8fc018e77b471d5c",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\": \"src/main/Board.java\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-8fc018e77b471d5c",
+      "content": "1: package src.main;\n2: \n3: import src.pieces.Piece;\n4: import src.pieces.Knight;\n5: import src.pieces.Queen;\n6: import src.pieces.King;\n7: import src.pieces.Bishop;\n8: import src.pieces.Rook;\n9: import src.pieces.Pawn;\n10: \n11: import java.awt.*;\n12: import java.util.ArrayList;\n13: import javax.swing.*;\n14: \n15: public class Board extends JPanel {\n16: \n17:     // constants\n18:     final int cols = 8;\n19:     final int rows = 8;\n20: \n21:     ArrayList<Piece> pieceList = new ArrayList<Piece>();\n22: \n23:     Input input = new Input(this);\n24: \n25:     public Piece selectedPiece;\n26:     public boolean isWhiteTurn = true;\n27:     \n28:     public CheckScanner checkScanner = new CheckScanner(this);\n29: \n30:     public final int tileSize = 100;\n31:     \n32:     final Color dark_tile = new Color(112,102,119);\n33:     final Color light_tile = new Color(204,183,174);\n34:     final Color moveable_tile = new Color(68,180, 57, 190);\n35:     final Color check_tile = new Color(179, 41, 41, 127);\n36: \n37:     public int enPassantTile = -1;\n38: \n39:     public boolean boardEnable = true;\n40: \n41:     public Board() {\n42:         this.setPreferredSize(new Dimension(cols * tileSize, rows * tileSize));\n43: \n44:         this.addMouseListener(input);\n45:         this.addMouseMotionListener(input);\n46: \n47:         //this.setBackground(Color.GRAY);\n48:         this.addPieces();\n49:     }\n50: \n51:     public Piece getPiece(int col, int row){\n52:         for (Piece piece : pieceList) {\n53:             if (piece.col == col && piece.row == row) {\n54:                 return piece;\n55:             }\n56:         }\n57:         return null;\n58:     }\n59: \n60:     public void makeMove(Move move){\n61: \n62:         if (move.piece.name.equals(\"Pawn\")){\n63:             this.movePawn(move);\n64:         } else if (move.piece.name.equals(\"King\")){\n65:             moveKing(move);\n66:         } else {\n67:             move.piece.col = move.newcol;\n68:             move.piece.row = move.newrow;\n69:             move.piece.xPos = move.newcol * tileSize;\n70:             move.piece.yPos = move.newrow * tileSize;\n71: \n72:             move.piece.isFirstMove = false;\n73: \n74:             capture(move.capture);\n75:             switchTurn();\n76:             handleGameOver();\n77:         }\n78:         \n79:     }\n80: \n81:     private void moveKing(Move move){\n82: \n83:         if (Math.abs(move.piece.col - move.newcol) == 2) {\n84:             Piece rook;\n85:             if (move.newcol == 6){\n86:                 rook = this.getPiece(7, move.newrow);\n87:                 rook.col = 5;\n88:                 rook.xPos = 5 * tileSize;\n89:             } else if (move.newcol == 2){\n90:                 rook = this.getPiece(0, move.newrow);\n91:                 rook.col = 3;\n92:                 rook.xPos = 3 * tileSize;\n93:             }\n94:         }\n95:         \n96:         move.piece.col = move.newcol;\n97:         move.piece.row = move.newrow;\n98:         move.piece.xPos = move.newcol * tileSize;\n99:         move.piece.yPos = move.newrow * tileSize;\n100: \n101:         move.piece.isFirstMove = false;\n102: \n103:         capture(move.capture);\n104:         switchTurn();\n105:         handleGameOver();\n106:     }\n107: \n108:     public void movePawn(Move move){\n109: \n110:         // en passant\n111:         int dir = (move.piece.isWhite ? -1 : 1);\n112:         if (this.getTileNumber(move.newcol, move.newrow) == this.enPassantTile){\n113:             move.capture = this.getPiece(move.newcol, move.newrow - dir);\n114:         }\n115:         if (Math.abs(move.newrow - move.oldrow) == 2){\n116:             this.enPassantTile = this.getTileNumber(move.newcol, move.newrow - dir);\n117:         } else {\n118:             this.enPassantTile = -1;\n119:         }\n120:         // promotion\n121:         int promotionTile = (move.piece.isWhite ? 0 : cols - 1);\n122:         if (move.newrow == promotionTile){\n123:             // promotion\n124:             promotePawn(move);\n125:         }\n126: \n127:         move.piece.col = move.newcol;\n128:         move.piece.row = move.newrow;\n129:         move.piece.xPos = move.newcol * tileSize;\n130:         move.piece.yPos = move.newrow * tileSize;\n131: \n132:         move.piece.isFirstMove = false;\n133: \n134:         capture(move.capture);\n135:         switchTurn();\n136:         handleGameOver();\n137:     }\n138: \n139:     public void promotePawn(Move move){\n140:         pieceList.add(new Queen(this, move.newcol, move.newrow, move.piece.isWhite));\n141:         capture(move.piece);\n142:     }\n143: \n144:     public void capture(Piece piece){\n145:         pieceList.remove(piece);\n146:     }\n147: \n148:     public void switchTurn(){\n149:         this.isWhiteTurn = !this.isWhiteTurn;\n150:         return;\n151:     }\n152: \n153:     public boolean isValidMove(Move move){\n154:         if (!boardEnable){\n155:             return false;\n156:         }\n157:         // No capturing own pieces\n158:         if (this.sameTeam(move.piece, move.capture)){\n159:             return false;\n160:         }\n161:         if (!move.piece.isValidMovement(move.newcol, move.newrow)){\n162:             return false;\n163:         }\n164:         if (move.piece.moveCollidesWithPiece(move.newcol, move.newrow)){\n165:             return false;\n166:         }\n167:         if (checkScanner.isKingChecked(move)){\n168:             return false;\n169:         }\n170:         if (move.piece.isWhite != this.isWhiteTurn){\n171:             return false;\n172:         }\n173:         return true;\n174:     }\n175: \n176: \n177:     public boolean sameTeam(Piece piece1, Piece piece2){\n178:         if (piece1 == null || piece2 == null) {\n179:             return false;\n180:         }\n181:         return piece1.isWhite == piece2.isWhite;\n182:     }\n183: \n184:     public int getTileNumber(int col, int row){\n185:         return row * this.rows + col;\n186:     }\n187: \n188:     public void addPieces(){\n189:         // black pieces\n190:         pieceList.add(new Rook(this,0,0,false));\n191:         pieceList.add(new Knight(this,1,0,false));\n192:         pieceList.add(new Bishop(this,2,0,false));\n193:         pieceList.add(new Queen(this,3,0,false));\n194:         pieceList.add(new King(this,4,0,false));\n195:         pieceList.add(new Bishop(this,5,0,false));\n196:         pieceList.add(new Knight(this,6,0,false));\n197:         pieceList.add(new Rook(this,7,0,false));\n198:         // pawns\n199:         for (int i = 0; i < cols; i++) {\n200:             pieceList.add(new Pawn(this,i,1,false));\n201:         }\n202: \n203: \n204:         // white pieces\n205:         pieceList.add(new Rook(this,0,7,true));\n206:         pieceList.add(new Knight(this,1,7,true));\n207:         pieceList.add(new Bishop(this,2,7,true));\n208:         pieceList.add(new Queen(this,3,7,true));\n209:         pieceList.add(new King(this,4,7,true));\n210:         pieceList.add(new Bishop(this,5,7,true));\n211:         pieceList.add(new Knight(this,6,7,true));\n212:         pieceList.add(new Rook(this,7,7,true));\n213:         // pawns\n214:         for (int i = 0; i < cols; i++) {\n215:             pieceList.add(new Pawn(this,i,6,true));\n216:         }\n217:     }\n218: \n219:     public void paintComponent(Graphics g) {\n220:         Graphics2D g2d = (Graphics2D) g;\n221: \n222:         for (int r = 0; r < rows; r++) {\n223:             for (int c = 0; c < cols; c++) {\n224:                 if ((r + c) % 2 == 0) {\n225:                     g2d.setColor(light_tile);\n226:                 } else {\n227:                     g2d.setColor(dark_tile);\n228:                 }\n229:                 //(x, y, width, height)\n230:                 g2d.fillRect(c * tileSize, r * tileSize, tileSize, tileSize); \n231:             }\n232:         }\n233: \n234:         Piece Bking = this.findKing(false);\n235:         Piece Wking = this.findKing(true);\n236:         if (checkScanner.isKingChecked(new Move(this, Bking, 0, 0))){\n237:             g2d.setColor(check_tile);\n238:             g2d.fillRect(Bking.col * tileSize, Bking.row * tileSize, tileSize, tileSize);\n239:         } else if (checkScanner.isKingChecked(new Move(this, Wking, 0, 0))){\n240:             g2d.setColor(check_tile);\n241:             g2d.fillRect(Wking.col * tileSize, Wking.row * tileSize, tileSize, tileSize);\n242:         }\n243: \n244:         for (Piece piece : pieceList) {\n245:             piece.paint(g2d);\n246:         }\n247: \n248:         if (selectedPiece != null){\n249:             for (int r = 0; r < rows; r++){\n250:                 for (int c = 0; c < cols; c++){\n251:                     if (this.isValidMove(new Move(this, selectedPiece, c, r))){\n252:                         g2d.setColor(moveable_tile);\n253: \n254:                         // fillRect(int x, int y, int width, int height) <-- draws a rectangle\n255:                         // g2d.fillRect(c * tileSize, r * tileSize, tileSize, tileSize);\n256: \n257:                         //fillOval(int x, int y, int width, int height) <-- draws an oval\n258:                         g2d.fillOval(c * tileSize + tileSize / 2 - 10, r * tileSize + tileSize / 2 - 10, 20, 20);\n259:                     }\n260:                 }\n261:             }\n262:         }\n263: \n264:         \n265: \n266:     }\n267: \n268:     public Piece findKing(boolean isWhite){\n269:         for (Piece piece : pieceList) {\n270:             if (piece.name.equals(\"King\") && piece.isWhite == isWhite) {\n271:                 return piece;\n272:             }\n273:         }\n274:         return null;\n275:     }\n276: \n277:     public boolean isGameOver(){\n278:         return !checkScanner.havePossibleMovesLeft(this.isWhiteTurn);\n279:     }\n280: \n281:     private void handleGameOver(){\n282:         if (isGameOver()){\n283:             System.out.println(\"Game Over\");\n284:             // check if the king is checked\n285:             if (checkScanner.isKingChecked(new Move(this, this.findKing(this.isWhiteTurn), 0, 0))){\n286:                 // checkmate\n287:                 if (this.isWhiteTurn){\n288:                     System.out.println(\"Black wins\");\n289:                 } else {\n290:                     System.out.println(\"White wins\");\n291:                 }\n292:             }\n293:             // stalemate\n294:             else {\n295:                 System.out.println(\"Stalemate\");\n296:             }\n297:             this.boardEnable = false;\n298:         }\n299:     }\n300: \n301: \n302: }"
+    },
+    {
+      "role": "assistant",
+      "content": "\n\nBased on my analysis of the code, when a pawn reaches the last row of the board, the following happens:\n\n**The pawn is promoted to a Queen.**\n\nHere's the implementation in detail:\n\nIn **Board.java** (lines 119-125), after a pawn moves:\n```java\n// promotion\nint promotionTile = (move.piece.isWhite ? 0 : cols - 1);\nif (move.newrow == promotionTile){\n    // promotion\n    promotePawn(move);\n}\n```\n\n**The `promotePawn` method** (lines 139-142):\n```java\npublic void promotePawn(Move move){\n    pieceList.add(new Queen(this, move.newcol, move.newrow, move.piece.isWhite));\n    capture(move.piece);\n}\n```\n\nThis:\n1. Creates a new `Queen` piece at the pawn's new position (`move.newcol`, `move.newrow`)\n2. Preserves the pawn's color (isWhite property)\n3. Captures (removes) the pawn from the board\n\nSo a pawn that reaches row 7 (black's last row) or row 0 (white's last row) gets replaced by a Queen of the same color."
+    }
+  ]
+}
