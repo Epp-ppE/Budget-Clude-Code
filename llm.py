@@ -19,9 +19,12 @@ def chat(messages, tools=None):
 
     We return the whole response, not just the text, because the agent needs
     response.choices[0].message (text or tool calls) and response.usage (token counts for logs).
+    Without tools, the "tools" field is left out entirely (pattern 5: the forced last answer),
+    so the model cannot call a tool, rather than receiving an empty or null tool list.
     """
+    extra = {"tools": tools} if tools else {}
     return client.chat.completions.create(
         model=config.MODEL_ID,
         messages=messages,
-        tools=tools,
+        **extra,
     )

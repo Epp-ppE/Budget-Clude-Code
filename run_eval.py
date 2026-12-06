@@ -30,6 +30,8 @@ def run_one(number, item, round_number):
     row["guard_hits"] = log.get("guard_hits", [])      # .get: added in pattern 3
     row["tool_errors"] = log.get("tool_errors", 0)     # .get: added in pattern 3
     row["tool_hints"] = log.get("tool_hints", 0)       # .get: added in pattern 4
+    row["repeat_blocks"] = log.get("repeat_blocks", 0)  # .get: added in pattern 5
+    row["forced"] = log.get("forced")                  # .get: added in pattern 5
     row["tools"] = [{"name": c["name"], "args": c["args"]} for c in log["tool_calls"]]
     row["answer"] = answer
     row["log_file"] = Path(log["log_file"]).name

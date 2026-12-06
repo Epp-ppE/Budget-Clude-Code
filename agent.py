@@ -5,7 +5,9 @@ added one at a time; so far: 1. empty-reply recovery (1b: the retry message depe
 whether any tool has been called yet), 2. improved system prompt, 3. guardrails: a bad tool
 call becomes an error message instead of a crash, tools check their arguments (tools.py),
 and a final answer given without searching is refused once, 4. error recovery for empty
-search results: tools add a "Hint:" line saying how to search again (tools.py).
+search results: tools add a "Hint:" line saying how to search again (tools.py), 5. loop
+detection + stop conditions: a repeated call is not run again, and the last step (or a spent
+token budget) is a call without tools, so every run ends with an answer attempt.
 """
 import json
 import time
@@ -55,12 +57,26 @@ GUARD_ANNOUNCE = (
     "or write your final answer as plain text."
 )
 
+# Pattern 5 (loop detection + stop conditions).
+# Sent instead of running a call that was already made: running it again gives the same
+# result, so it only spends a step (Q7 in pattern 4 ran grep("undo") 4 times).
+REPEAT_CALL = (
+    "Error: you already made this exact call at step {step}; its result is above. "
+    "Try a different search, or write your final answer."
+)
+# Sent before the last call, which has no tools, so the run ends with an answer instead of
+# nothing when the step limit or the token budget is reached.
+FORCE_ANSWER = (
+    "This is your last step: tools are no longer available. "
+    "Write your final answer now from what you found."
+)
+
 # One JSON file per query is saved here (git-ignored).
 LOG_DIR = Path(__file__).parent / "logs"
 
 
 def run_agent(query):
-    """Answer one question. Returns (answer, log); answer is None if MAX_STEPS ran out."""
+    """Answer one question. Returns (answer, log); answer is None or empty if no answer came."""
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": query},
@@ -74,17 +90,34 @@ def run_agent(query):
         "empty_retries": 0,
         "nudge_kinds": [],  # which nudge each retry used, so results can be split by case
         "guard_hits": [],   # pattern 3: which answer guard fired ("no_tools" / "announce_only")
+        "repeat_blocks": 0,  # pattern 5: repeated calls that were not run again
+        "forced": None,      # pattern 5: "last_step" or "budget" if the last call had no tools
     }
     answer = None
     stop_reason = "max_steps"  # stays this unless the model gives a final answer
+    seen_calls = {}  # pattern 5: (tool + arguments) -> step it was first made, to spot repeats
     start = time.time()
 
     for step in range(1, config.MAX_STEPS + 1):
-        response = chat(messages, TOOL_SCHEMAS)
+        # Pattern 5: on the last step, or once the token budget is used up, call the model
+        # without tools so it has to answer with what it found.
+        used = sum(c["prompt_tokens"] + c["completion_tokens"] for c in log["model_calls"])
+        if step == config.MAX_STEPS or used >= config.TOKEN_BUDGET:
+            log["forced"] = "last_step" if step == config.MAX_STEPS else "budget"
+            messages.append({"role": "user", "content": FORCE_ANSWER})
+            print(f"  step {step}: forcing a final answer ({log['forced']})")
+        response = chat(messages, None if log["forced"] else TOOL_SCHEMAS)
         message = response.choices[0].message
         log_model_call(log, step, response)
         # Keep the model's own turn in the history, so next call it sees what it asked for.
         messages.append(assistant_message(message))
+
+        # Pattern 5: the forced call is final; no retry or guard, because no step is left
+        # (or the budget is spent).
+        if log["forced"]:
+            answer = message.content
+            stop_reason = "forced_answer" if answer and answer.strip() else "empty_answer"
+            break
 
         # No tool calls = the model is done; its text is the final answer.
         if not message.tool_calls:
@@ -118,13 +151,22 @@ def run_agent(query):
 
         for call in message.tool_calls:
             name = call.function.name
-            args, result = run_tool(name, call.function.arguments)
+            key = call_key(name, call.function.arguments)
+            repeat = key in seen_calls
+            if repeat:  # pattern 5: same call again -> don't run it, say so
+                args = call.function.arguments
+                result = REPEAT_CALL.format(step=seen_calls[key])
+                log["repeat_blocks"] += 1
+            else:
+                seen_calls[key] = step
+                args, result = run_tool(name, call.function.arguments)
             # tool_call_id links this result to the call it answers.
             messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
             log["tool_calls"].append(
                 {"step": step, "name": name, "args": args, "result_chars": len(result),
                  "error": result.startswith("Error:"),  # pattern 3: count blocked/bad calls
-                 "hint": "\nHint:" in result}            # pattern 4: count search hints
+                 "hint": "\nHint:" in result,            # pattern 4: count search hints
+                 "repeat": repeat}                       # pattern 5: blocked repeat
             )
             print(f"  step {step}: {name}({json.dumps(args)}) -> {len(result)} chars")
 
@@ -141,6 +183,15 @@ def run_agent(query):
     log["messages"] = messages  # full conversation, to reread exactly what the model saw
     log["log_file"] = save_log(log)
     return answer, log
+
+
+def call_key(name, arguments):
+    """Pattern 5: a key that is equal for the same tool with the same arguments, whatever the
+    spacing or key order in the JSON, so a repeated call can be recognised."""
+    try:
+        return name + json.dumps(json.loads(arguments or "{}"), sort_keys=True)
+    except json.JSONDecodeError:
+        return name + str(arguments)
 
 
 def run_tool(name, arguments):

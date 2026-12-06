@@ -25,6 +25,11 @@ MAX_EMPTY_RETRIES = 1
 # without any tool call, or only "Let me…"). One, so a stubborn model can't loop on it.
 MAX_GUARD_RETRIES = 1
 
+# Final pattern 5 (stop conditions): when a run's total tokens pass this, the next call is the
+# last one, made without tools, so the model must answer. Set above every run seen so far
+# (largest: 44k of 180 runs), so it is a safety net for runaway runs, not a cost cut.
+TOKEN_BUDGET = 50_000
+
 # The only folder the tools are allowed to read. Built from this file's location,
 # so it works no matter which directory the notebook is started from.
 TARGET_REPO = Path(__file__).parent / "target_repo"
