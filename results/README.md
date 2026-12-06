@@ -8,6 +8,10 @@ same 12 queries × 3 rounds. Each folder has `summary.json`, one log per run, an
 |---|---|---|---|---|---|---|---|
 | 0 | [baseline/](baseline/) | none (midterm agent) | tag `midterm-submission` | 14/36 | 2 | 5,671 | 10/36 (draft) |
 | 1 | [p1_empty_retry/](p1_empty_retry/PATTERN.md) | Error recovery: retry an empty reply once | `8ff7e81` | 0/36 | 5 | 5,687 | not graded |
+| 1b | [p1b_state_nudge/](p1b_state_nudge/PATTERN.md) | Retry message depends on whether tools were used | `b494e00` | 2/36 | 1 | 7,310* | not graded |
+
+\* Token and tool-call averages vary by about ±30% between batches even with identical code
+(see the 1b write-up), so compare them with care.
 
 `midterm/` holds the original 2 runs of Q1-Q5 used in the midterm report (before the new queries existed).
 `final/` is reserved for the final submitted agent.
