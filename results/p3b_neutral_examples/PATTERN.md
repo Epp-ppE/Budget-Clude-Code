@@ -66,6 +66,18 @@ within batch noise.
   `Minimum` or `setMinimumSize`, and answered "not defined". Case-sensitive grep is still a
   cause of false "not there" answers.
 
+## Bug fix after this run (no re-run needed)
+
+A check of edge cases after 3b found two inputs that still crashed the run:
+`list_files("src/**.java")` (before Python 3.13, `**` must be a whole folder part) and a null
+byte in a path. Both raise `ValueError`. Fix: `list_files` returns
+"Error: invalid glob pattern…", and `run_tool` catches `ValueError` as well as `TypeError`.
+Neither input occurred in any of the 180 eval runs, and every input that worked before gives
+the same result, so the numbers above still hold. This is a bug fix, not a new step.
+
+The same check confirmed the answer guard had **no false positives**: all 3 refused answers
+across Pattern 3 and 3b were real announcements ("Let me search…", "I'll search…").
+
 ## What this sets up next
 
 - **Pattern 4 (loop detection / budget caps)**, as planned.
