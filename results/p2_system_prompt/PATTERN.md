@@ -1,5 +1,8 @@
 # Pattern 2: Improved system prompt
 
+> **Superseded by [step 2b](../p2b_generic_prompt/PATTERN.md).** This prompt said "Java" and used
+> "move"/"Move" as an example, which are specific to the target repo. Step 2b removes them; report 2b.
+
 **Course category:** Context engineering → *Improved system prompt*
 **Code:** commit `ae5bb01` · compared against: `results/p1b_state_nudge/` (step 1b)
 **Runs:** 12 queries × 3 rounds = 36 runs (`summary.json` in this folder)
