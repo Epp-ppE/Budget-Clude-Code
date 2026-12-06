@@ -12,6 +12,7 @@ same 12 queries × 3 rounds. Each folder has `summary.json`, one log per run, an
 | 2 | [p2_system_prompt/](p2_system_prompt/PATTERN.md) | Improved system prompt: 6 rules, one per observed failure (superseded by 2b: prompt had 2 repo-specific words) | `ae5bb01` | 0/36 | 3 | 9,368* | not graded |
 | 2b | [p2b_generic_prompt/](p2b_generic_prompt/PATTERN.md) | Same prompt, made repository-agnostic (**the Pattern 2 to report**) | `14c7fae` | 1/36 | 3 | 7,730* | not graded |
 | 3 | [p3_guardrails/](p3_guardrails/PATTERN.md) | Guardrails + input validation: path check (Q9 fixed), bad calls become error messages, answers with no tool call or only "Let me…" refused once | `222a3ba` | 1/36 | 0 | 9,366* | not graded |
+| 3b | [p3b_neutral_examples/](p3b_neutral_examples/PATTERN.md) | Neutral tool examples (`'**/*'` only) + `**` lists files. The model copies tool-description examples word for word | `a66949c` | 3/36 | 0 | 10,142* | not graded |
 
 \* Token and tool-call averages vary by about ±30% between batches even with identical code
 (see the 1b write-up), so compare them with care.
