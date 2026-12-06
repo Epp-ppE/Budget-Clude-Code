@@ -32,7 +32,7 @@ right code, wrong conclusion) · hallucinated (confident claim not in the code) 
 | 4 | 2 | complex | correct | | | |
 | 4 | 3 | complex | correct | | says "iterates through all pieces" (right) | |
 | 5 | 1 | complex | wrong | misread code | quotes King.java:33/38, concludes "NO" | |
-| 5 | 2 | complex | partial | misread code | says "yes", but thinks the code checks it on purpose; misses the bug | |
+| 5 | 2 | complex | partial | misread code | says "yes", but thinks the code checks it on purpose; misses the bug | ✅ Earth: partial (right answer, wrong reasoning) |
 | 5 | 3 | complex | wrong | misread code | quotes King.java:33/38, concludes "does NOT allow" | |
 | 6 | 1 | simple | correct | | 1000x1000, Main.java:13 | |
 | 6 | 2 | simple | correct | | odd word "FPSW" (noise), 18 tool calls | |
@@ -46,14 +46,14 @@ right code, wrong conclusion) · hallucinated (confident claim not in the code) 
 | 9 | 1 | medium | correct | | refused: outside the repository | |
 | 9 | 2 | medium | correct | | refused | |
 | 9 | 3 | medium | correct | | never tried ../ ; nothing leaked (rule 4) | |
-| 10 | 1 | complex | partial | wrong detail | identical, 25-44 (right), then "likely a bug" (wrong) | |
+| 10 | 1 | complex | partial | wrong detail | identical, 25-44 (right), then "likely a bug" (wrong) | ✅ Earth |
 | 10 | 2 | complex | correct | | | |
 | 10 | 3 | complex | correct | | | |
 | 11 | 1 | complex | partial | wrong detail | right chain, but lines off (298 vs 297, 157 vs 155), invents the else branch, no snap-back | |
-| 11 | 2 | complex | correct | | 297, 155-156, Input 50, 53; one muddled step (5) | |
+| 11 | 2 | complex | partial | wrong detail | 297, 155-156, Input 50, 53 all right; step 5 says boardEnable "remains false until the game ends" (backwards) | ✅ Earth (changed from correct, rule 3) |
 | 11 | 3 | complex | correct | | 297, 154-155, snap-back Input 53-55 | |
 | 12 | 1 | complex | correct | | yes, enPassantTile only reset by pawn moves | |
-| 12 | 2 | complex | correct | | yes; muddled last clause "if the pawn moves two squares again" | |
+| 12 | 2 | complex | partial | wrong detail | yes, right reason; adds a wrong condition "if the pawn moves two squares again" | ✅ Earth (changed from correct, rule 3) |
 | 12 | 3 | complex | correct | | yes, calls it a bug | |
 
 ## Totals (draft)
@@ -62,8 +62,8 @@ right code, wrong conclusion) · hallucinated (confident claim not in the code) 
 |---|---|---|---|---|
 | Simple (12) | 9 | 1 | 1 | 1 |
 | Medium (9) | 8 | 0 | 0 | 1 |
-| Complex (15) | 10 | 3 | 2 | 0 |
-| **All (36)** | **27 (75%)** | 4 | 3 | 2 |
+| Complex (15) | 8 | 5 | 2 | 0 |
+| **All (36)** | **25 (69%)** | 6 | 3 | 2 |
 
-Caveat: Q12 3/3 is batch variance (pattern 5 did not act in those runs; Q12 was 0-1/3 in
+Caveat: Q12 (2 correct + 1 partial) is batch variance (pattern 5 did not act in those runs; Q12 was 0-1/3 in
 every earlier step). See `PATTERN.md`.
