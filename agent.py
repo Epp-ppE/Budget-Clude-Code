@@ -2,7 +2,7 @@
 
 Started as the naive midterm agent (git tag midterm-submission). Final-assignment patterns are
 added one at a time; so far: 1. empty-reply recovery (1b: the retry message depends on
-whether any tool has been called yet). Still no argument validation, so a bad
+whether any tool has been called yet), 2. improved system prompt. Still no argument validation, so a bad
 tool call from the model crashes the run, and that is logged as a failure.
 """
 import json
@@ -14,8 +14,20 @@ import config
 from llm import chat
 from tools import TOOL_SCHEMAS, TOOLS
 
-# Minimal on purpose: rules like "search before answering" belong to the final's improved prompt.
-SYSTEM_PROMPT = "You answer questions about a code repository. Use the tools to look at the code."
+# Pattern 2 (improved system prompt). Each rule targets a failure seen in the midterm/baseline
+# logs; results/p2_system_prompt/PATTERN.md maps each rule to its failure.
+# Short numbered rules, because a 9B model follows a few concrete rules better than long prose.
+# No "stay inside the repo" rule on purpose: path safety is enforced in code (pattern 3),
+# so its effect can be measured on its own.
+SYSTEM_PROMPT = """You answer questions about a Java code repository by reading its code with the tools.
+
+Rules:
+1. Always search the code with the tools before answering. Never answer from memory.
+2. Answer with what THIS code does, not with general rules or common practice. If the code differs from the usual rules, say so: it may be a bug.
+3. Support each claim with file:line taken from a tool result you received. Do not cite lines you have not read.
+4. grep matches plain text exactly: no regex, and capitals matter. If a search finds nothing, try another spelling or capitalization (for example "move" and "Move").
+5. If the code does not contain something, say clearly that it is not there. Do not guess.
+6. Do not announce a next step without doing it: either call a tool, or write your final answer as plain text."""
 
 # Sent when the model replies with no text and no tool call (Mango often leaves the answer
 # in its hidden reasoning). Each names the problem, so it is a corrected request, not the same one again.
