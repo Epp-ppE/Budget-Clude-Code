@@ -15,7 +15,7 @@ REGEX_CHARS = set("|*\\^$[](){}+?")
 
 
 def _relative(path):
-    """Show paths relative to target_repo (e.g. 'src/app/main.py'), with forward slashes,
+    """Show paths relative to target_repo (e.g. 'src/app/main'), with forward slashes,
     so the model sees short paths it can pass straight back into read_file."""
     return os.path.relpath(path, config.TARGET_REPO).replace("\\", "/")
 
@@ -35,11 +35,15 @@ OUTSIDE_REPO = "Error: '{}' is outside the repository. Only files inside the rep
 
 
 def list_files(pattern):
-    """Return every file in target_repo matching a glob pattern (e.g. '**/*.py'), one per line."""
+    """Return every file in target_repo matching a glob pattern (e.g. '**/*'), one per line."""
     if not pattern or not pattern.strip():
         return "Error: empty pattern. Use a glob pattern such as '**/*' for all files."
     if not _inside_repo(pattern):
         return OUTSIDE_REPO.format(pattern)
+    # Step 3b: before Python 3.13, '**' alone matches only folders, so list_files("**")
+    # returned nothing and the model concluded the repo was empty. '**/*' matches the files.
+    if pattern.endswith("**"):
+        pattern += "/*"
     paths = sorted(_relative(p) for p in config.TARGET_REPO.glob(pattern) if p.is_file())
     if not paths:
         return f"No files match: {pattern}"
@@ -112,7 +116,7 @@ TOOL_SCHEMAS = [
                 "properties": {
                     "pattern": {
                         "type": "string",
-                        "description": "Glob pattern, e.g. '**/*' for all files or '**/*.py' for all Python files.",
+                        "description": "Glob pattern, e.g. '**/*' for all files.",
                     },
                 },
                 "required": ["pattern"],
@@ -146,7 +150,7 @@ TOOL_SCHEMAS = [
                 "properties": {
                     "path": {
                         "type": "string",
-                        "description": "File path relative to the repository root, e.g. 'src/app/main.py'.",
+                        "description": "File path relative to the repository root, exactly as list_files returns it.",
                     },
                     "start_line": {
                         "type": "integer",
