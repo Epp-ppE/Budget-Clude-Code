@@ -44,7 +44,10 @@ def list_files(pattern):
     # returned nothing and the model concluded the repo was empty. '**/*' matches the files.
     if pattern.endswith("**"):
         pattern += "/*"
-    paths = sorted(_relative(p) for p in config.TARGET_REPO.glob(pattern) if p.is_file())
+    try:
+        paths = sorted(_relative(p) for p in config.TARGET_REPO.glob(pattern) if p.is_file())
+    except ValueError:  # e.g. 'src/**.java': before Python 3.13, '**' must be a whole folder part
+        return f"Error: invalid glob pattern: {pattern}. '**' must be a whole folder part, e.g. '**/*'."
     if not paths:
         return f"No files match: {pattern}"
     return "\n".join(paths)

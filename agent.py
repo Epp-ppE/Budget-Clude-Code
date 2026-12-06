@@ -153,7 +153,9 @@ def run_tool(name, arguments):
         return args, "Error: the arguments must be a JSON object, e.g. {\"pattern\": \"name\"}."
     try:
         return args, TOOLS[name](**args)  # look up the tool by name and run it
-    except TypeError as error:  # a missing or unknown argument name
+    # TypeError: a missing or unknown argument name. ValueError: a value the tool can't use
+    # (e.g. a null byte in a path). Both are the model's mistake, so it gets to fix them.
+    except (TypeError, ValueError) as error:
         return args, f"Error: wrong arguments for {name}: {error}"
 
 
