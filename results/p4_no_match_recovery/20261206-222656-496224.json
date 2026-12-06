@@ -1,0 +1,350 @@
+{
+  "query": "How does the game decide that the game is over, and how does it tell checkmate from stalemate?",
+  "model": "Mango 1.5-9B",
+  "started_at": "2026-12-06T22:26:45",
+  "model_calls": [
+    {
+      "step": 1,
+      "prompt_tokens": 719,
+      "completion_tokens": 61,
+      "reasoning_tokens": 58,
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "reasoning": "The user is asking about game over conditions and how checkmate vs stalemate is determined. I need to explore the codebase to understand how the game determines game over and differentiates between checkmate and stalemate.\n\nLet me start by looking at what files exist in the repository.\n"
+    },
+    {
+      "step": 2,
+      "prompt_tokens": 750,
+      "completion_tokens": 148,
+      "reasoning_tokens": 119,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "grep"
+      ],
+      "reasoning": "The user is asking about how the game decides when it's over, specifically how it distinguishes between checkmate and stalemate. I need to search the codebase to understand this.\n\nLet me first search for relevant terms related to game over conditions, checkmate, stalemate, etc. I should look for files that might contain game logic, rules, or endgame conditions.\n\nLet me start by:\n1. Searching for terms like \"checkmate\", \"stalemate\", \"game over\", \"endgame\"\n2. Looking at the overall structure of the repository\n"
+    },
+    {
+      "step": 3,
+      "prompt_tokens": 807,
+      "completion_tokens": 76,
+      "reasoning_tokens": 17,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "read_file"
+      ],
+      "reasoning": "This grep found something. Let me read that location to see what's there.\n"
+    },
+    {
+      "step": 4,
+      "prompt_tokens": 1067,
+      "completion_tokens": 93,
+      "reasoning_tokens": 37,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "read_file"
+      ],
+      "reasoning": "Let me also check the isGameOver method and understand the broader game logic to understand how the game decides when it's over and how it differentiates between checkmate and stalemate.\n"
+    },
+    {
+      "step": 5,
+      "prompt_tokens": 1640,
+      "completion_tokens": 55,
+      "reasoning_tokens": 26,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "grep"
+      ],
+      "reasoning": "Let me look more at the code to understand how it determines the game is over and distinguishes checkmate from stalemate.\n"
+    },
+    {
+      "step": 6,
+      "prompt_tokens": 1715,
+      "completion_tokens": 70,
+      "reasoning_tokens": 11,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "read_file"
+      ],
+      "reasoning": "Let me check what the isGameOver method does:\n"
+    },
+    {
+      "step": 7,
+      "prompt_tokens": 1922,
+      "completion_tokens": 139,
+      "reasoning_tokens": 109,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "grep"
+      ],
+      "reasoning": "So the game decides it's over based on the `isGameOver()` function which checks if the current player has no possible moves left.\n\nThen it tells checkmate from stalemate by:\n1. If the king is checked (in checkmate) -> prints \"Black wins\" or \"White wins\"\n2. If the king is not checked (stalemate) -> prints \"Stalemate\"\n\nLet me check the `isKingChecked` method and `havePossibleMovesLeft` to give a more complete answer.\n"
+    },
+    {
+      "step": 8,
+      "prompt_tokens": 2224,
+      "completion_tokens": 49,
+      "reasoning_tokens": 17,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "read_file"
+      ],
+      "reasoning": "The grep results indicate that the isKingChecked method is in CheckScanner.java.\n"
+    },
+    {
+      "step": 9,
+      "prompt_tokens": 4500,
+      "completion_tokens": 725,
+      "reasoning_tokens": 411,
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "reasoning": "Based on my analysis, here's how the game decides and distinguishes between a checkmate and stalemate:\n\n**How the game decides it's over:**\n\nThe game is over when there are no possible moves left for the player whose turn it is. This is determined by the `isGameOver()` method in `Board.java` (line 277-278):\n\n```java\npublic boolean isGameOver(){\n    return !checkScanner.havePossibleMovesLeft(this.isWhiteTurn);\n}\n```\n\nIt calls `checkScanner.havePossibleMovesLeft(this.isWhiteTurn)` which returns `true` if any piece on the side whose turn it is can make a legal move. If no piece can move, it returns `false`, meaning the game is over.\n\n**How it distinguishes checkmate from stalemate:**\n\nAfter the game ends (`isGameOver()` returns `true`), the `handleGameOver()` method in `Board.java` checks if the player to move is in check:\n\n```java\nprivate void handleGameOver(){\n    if (isGameOver()){\n        System.out.println(\"Game Over\");\n        // check if the king is checked\n        if (checkScanner.isKingChecked(new Move(this, this.findKing(this.isWhiteTurn), 0, 0))){\n            // checkmate\n            if (this.isWhiteTurn){\n                System.out.println(\"Black wins\");\n            } else {\n                System.out.println(\"White wins\");\n            }\n        }\n        // stalemate\n        else {\n            System.out.println(\"Stalemate\");\n```\n\n- If the king is checked (`isKingChecked()` returns `true`), it announces \"checkmate\" \n- If the king is NOT checked (`isKingChecked()` returns `false`), it announces \"Stalemate\"\n\nThe `isKingChecked()` method in `CheckScanner.java` determines if the opponent's king can be attacked by a piece that could move.\n"
+    }
+  ],
+  "tool_calls": [
+    {
+      "step": 2,
+      "name": "grep",
+      "args": {
+        "pattern": "checkmate"
+      },
+      "result_chars": 37,
+      "error": false,
+      "hint": false
+    },
+    {
+      "step": 3,
+      "name": "read_file",
+      "args": {
+        "path": "src/main/Board.java",
+        "start_line": 280,
+        "end_line": 295
+      },
+      "result_chars": 657,
+      "error": false,
+      "hint": false
+    },
+    {
+      "step": 4,
+      "name": "read_file",
+      "args": {
+        "path": "src/main/Board.java",
+        "start_line": 1,
+        "end_line": 50
+      },
+      "result_chars": 1393,
+      "error": false,
+      "hint": false
+    },
+    {
+      "step": 5,
+      "name": "grep",
+      "args": {
+        "pattern": "isGameOver"
+      },
+      "result_chars": 97,
+      "error": false,
+      "hint": false
+    },
+    {
+      "step": 6,
+      "name": "read_file",
+      "args": {
+        "path": "src/main/Board.java",
+        "start_line": 275,
+        "end_line": 285
+      },
+      "result_chars": 422,
+      "error": false,
+      "hint": false
+    },
+    {
+      "step": 7,
+      "name": "grep",
+      "args": {
+        "pattern": "isKingChecked"
+      },
+      "result_chars": 795,
+      "error": false,
+      "hint": false
+    },
+    {
+      "step": 8,
+      "name": "read_file",
+      "args": {
+        "path": "src/main/CheckScanner.java"
+      },
+      "result_chars": 6797,
+      "error": false,
+      "hint": false
+    }
+  ],
+  "empty_retries": 1,
+  "nudge_kinds": [
+    "no_tools"
+  ],
+  "guard_hits": [],
+  "answer": "\n\nBased on the code, here's how the game decides it's over and distinguishes between checkmate and stalemate:\n\n## How the game determines it's over\n\nThe game is over when the player whose turn it is has no legal moves left:\n\n- **`isGameOver()` in `src/main/Board.java` (lines 277-278):** Returns `true` when a player has no possible moves. It checks if any white or black piece can make a valid move using `checkScanner.havePossibleMovesLeft(this.isWhiteTurn)`.\n\n## How it tells checkmate from stalemate\n\nAfter determining the game is over via `isGameOver()`, the game uses `handleGameOver()` in `Board.java` (lines 281-296) to distinguish:\n\n1. **Checkmate detection (lines 284-291):** It calls `checkScanner.isKingChecked()` to see if the king can be attacked by any piece. If `true`, it prints \"Black wins\" or \"White wins\" depending on whose turn it is.\n\n2. **Stalemate detection (lines 292-295):** If the king is NOT being checked, it prints \"Stalemate\".\n\nIn summary:\n- **Game over condition**: No legal moves remain for the current player\n- **Checkmate**: King is in check + no legal moves available\n- **Stalemate**: King is NOT in check + no legal moves available",
+  "stop_reason": "answered",
+  "steps": 9,
+  "num_tool_calls": 7,
+  "tool_errors": 0,
+  "tool_hints": 0,
+  "prompt_tokens": 15344,
+  "completion_tokens": 1416,
+  "reasoning_tokens": 805,
+  "seconds": 11.3,
+  "messages": [
+    {
+      "role": "system",
+      "content": "You answer questions about a code repository by reading its code with the tools.\n\nRules:\n1. Always search the code with the tools before answering. Never answer from memory.\n2. Answer with what THIS code does, not with general rules or common practice. If the code differs from the usual rules, say so: it may be a bug.\n3. Support each claim with file:line taken from a tool result you received. Do not cite lines you have not read.\n4. grep matches plain text exactly: no regex, and capitals matter. If a search finds nothing, try another spelling or capitalization (for example \"user\" and \"User\").\n5. If the code does not contain something, say clearly that it is not there. Do not guess.\n6. Do not announce a next step without doing it: either call a tool, or write your final answer as plain text."
+    },
+    {
+      "role": "user",
+      "content": "How does the game decide that the game is over, and how does it tell checkmate from stalemate?"
+    },
+    {
+      "role": "assistant",
+      "content": "\n\n"
+    },
+    {
+      "role": "user",
+      "content": "Your last reply was empty. Use the tools to look at the code first, then answer the question."
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9d103d66bcc7d902",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"pattern\": \"checkmate\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-9d103d66bcc7d902",
+      "content": "src/main/Board.java:286: // checkmate"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-930a876123672512",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\": \"src/main/Board.java\", \"start_line\": 280, \"end_line\": 295}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-930a876123672512",
+      "content": "280: \n281:     private void handleGameOver(){\n282:         if (isGameOver()){\n283:             System.out.println(\"Game Over\");\n284:             // check if the king is checked\n285:             if (checkScanner.isKingChecked(new Move(this, this.findKing(this.isWhiteTurn), 0, 0))){\n286:                 // checkmate\n287:                 if (this.isWhiteTurn){\n288:                     System.out.println(\"Black wins\");\n289:                 } else {\n290:                     System.out.println(\"White wins\");\n291:                 }\n292:             }\n293:             // stalemate\n294:             else {\n295:                 System.out.println(\"Stalemate\");"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9107a387136034fe",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\": \"src/main/Board.java\", \"start_line\": 1, \"end_line\": 50}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-9107a387136034fe",
+      "content": "1: package src.main;\n2: \n3: import src.pieces.Piece;\n4: import src.pieces.Knight;\n5: import src.pieces.Queen;\n6: import src.pieces.King;\n7: import src.pieces.Bishop;\n8: import src.pieces.Rook;\n9: import src.pieces.Pawn;\n10: \n11: import java.awt.*;\n12: import java.util.ArrayList;\n13: import javax.swing.*;\n14: \n15: public class Board extends JPanel {\n16: \n17:     // constants\n18:     final int cols = 8;\n19:     final int rows = 8;\n20: \n21:     ArrayList<Piece> pieceList = new ArrayList<Piece>();\n22: \n23:     Input input = new Input(this);\n24: \n25:     public Piece selectedPiece;\n26:     public boolean isWhiteTurn = true;\n27:     \n28:     public CheckScanner checkScanner = new CheckScanner(this);\n29: \n30:     public final int tileSize = 100;\n31:     \n32:     final Color dark_tile = new Color(112,102,119);\n33:     final Color light_tile = new Color(204,183,174);\n34:     final Color moveable_tile = new Color(68,180, 57, 190);\n35:     final Color check_tile = new Color(179, 41, 41, 127);\n36: \n37:     public int enPassantTile = -1;\n38: \n39:     public boolean boardEnable = true;\n40: \n41:     public Board() {\n42:         this.setPreferredSize(new Dimension(cols * tileSize, rows * tileSize));\n43: \n44:         this.addMouseListener(input);\n45:         this.addMouseMotionListener(input);\n46: \n47:         //this.setBackground(Color.GRAY);\n48:         this.addPieces();\n49:     }\n50: "
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9f18007a8c62683e",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"pattern\": \"isGameOver\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-9f18007a8c62683e",
+      "content": "src/main/Board.java:277: public boolean isGameOver(){\nsrc/main/Board.java:282: if (isGameOver()){"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a7e7ef2ec9de0fc9",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\": \"src/main/Board.java\", \"start_line\": 275, \"end_line\": 285}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-a7e7ef2ec9de0fc9",
+      "content": "275:     }\n276: \n277:     public boolean isGameOver(){\n278:         return !checkScanner.havePossibleMovesLeft(this.isWhiteTurn);\n279:     }\n280: \n281:     private void handleGameOver(){\n282:         if (isGameOver()){\n283:             System.out.println(\"Game Over\");\n284:             // check if the king is checked\n285:             if (checkScanner.isKingChecked(new Move(this, this.findKing(this.isWhiteTurn), 0, 0))){"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a3b0ea086a504130",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"pattern\": \"isKingChecked\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-a3b0ea086a504130",
+      "content": "src/main/Board.java:167: if (checkScanner.isKingChecked(move)){\nsrc/main/Board.java:236: if (checkScanner.isKingChecked(new Move(this, Bking, 0, 0))){\nsrc/main/Board.java:239: } else if (checkScanner.isKingChecked(new Move(this, Wking, 0, 0))){\nsrc/main/Board.java:285: if (checkScanner.isKingChecked(new Move(this, this.findKing(this.isWhiteTurn), 0, 0))){\nsrc/main/CheckScanner.java:13: public boolean isKingChecked(Move move){\nsrc/pieces/King.java:33: return board.getPiece(5, row) == null && board.getPiece(6, row) == null && !board.checkScanner.isKingChecked(new Move(board, this, 5, row));\nsrc/pieces/King.java:38: return board.getPiece(1, row) == null && board.getPiece(2, row) == null && board.getPiece(3, row) == null && !board.checkScanner.isKingChecked(new Move(board, this, 3, row));"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-935899e91e02c1c5",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\": \"src/main/CheckScanner.java\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-935899e91e02c1c5",
+      "content": "1: package src.main;\n2: \n3: import src.pieces.Piece;\n4: \n5: public class CheckScanner {\n6:     \n7:     Board board;\n8: \n9:     public CheckScanner(Board board){\n10:         this.board = board;\n11:     }\n12: \n13:     public boolean isKingChecked(Move move){\n14: \n15:         Piece king = board.findKing(move.piece.isWhite);\n16:         assert king != null;\n17: \n18:         int kingCol = king.col;\n19:         int kingRow = king.row;\n20: \n21:         if (board.selectedPiece != null && board.selectedPiece.name.equals(\"King\")){\n22:             kingCol = move.newcol;\n23:             kingRow = move.newrow;\n24:         }\n25:         \n26:         return  hitByRook   (move.newcol, move.newrow, king, kingCol, kingRow, 0, 1) ||\n27:                 hitByRook   (move.newcol, move.newrow, king, kingCol, kingRow, 1, 0) ||\n28:                 hitByRook   (move.newcol, move.newrow, king, kingCol, kingRow, 0, -1) ||\n29:                 hitByRook   (move.newcol, move.newrow, king, kingCol, kingRow, -1, 0) ||\n30: \n31:                 hitByBishop (move.newcol, move.newrow, king, kingCol, kingRow, -1, 1) ||\n32:                 hitByBishop (move.newcol, move.newrow, king, kingCol, kingRow, -1, -1) ||\n33:                 hitByBishop (move.newcol, move.newrow, king, kingCol, kingRow, 1, -1) ||\n34:                 hitByBishop (move.newcol, move.newrow, king, kingCol, kingRow, 1, 1) ||\n35: \n36:                 hitByKnight(move.newcol, move.newrow, king, kingCol, kingRow) ||\n37:                 hitByPawn(move.newcol, move.newrow, king, kingCol, kingRow) ||\n38: \n39:                 hitByKing(king, kingCol, kingRow);\n40:                 \n41:     }\n42: \n43:     private boolean hitByRook(int col, int row, Piece king, int kingCol, int kingRow, int colVal, int rowVal){\n44:         for (int i = 1; i < board.cols; i++){\n45:             // check whether there is an ally piece in the vertical or horizontal path before the rook/queen\n46:             if (kingCol + (i * colVal) == col && kingRow + (i * rowVal) == row){\n47:                 // there is an ally piece in the path\n48:                 break;\n49:             }\n50:             Piece piece = board.getPiece(kingCol + (i* colVal), kingRow + (i * rowVal));\n51:             if (piece != null && piece != board.selectedPiece){\n52:                 if (!board.sameTeam(piece, king) && (piece.name.equals(\"Rook\") || piece.name.equals(\"Queen\"))){\n53:                     return true;\n54:                 }\n55:                 break;\n56:             }\n57:         }\n58: \n59:         return false;\n60:     }\n61: \n62:     private boolean hitByKnight(int col, int row, Piece king, int kingCol, int kingRow){\n63:         return  checkKnight(board.getPiece(kingCol - 1, kingRow -2), king, col, row) ||\n64:                 checkKnight(board.getPiece(kingCol - 1, kingRow +2), king, col, row) ||\n65:                 checkKnight(board.getPiece(kingCol - 2, kingRow -1), king, col, row) ||\n66:                 checkKnight(board.getPiece(kingCol - 2, kingRow +1), king, col, row) ||\n67:                 checkKnight(board.getPiece(kingCol + 1, kingRow -2), king, col, row) ||\n68:                 checkKnight(board.getPiece(kingCol + 1, kingRow +2), king, col, row) ||\n69:                 checkKnight(board.getPiece(kingCol + 2, kingRow -1), king, col, row) ||\n70:                 checkKnight(board.getPiece(kingCol + 2, kingRow +1), king, col, row);\n71:     }\n72: \n73:     private boolean checkKnight(Piece p, Piece k, int col, int row){\n74:         return p != null && !board.sameTeam(p, k) && p.name.equals(\"Knight\") && !(p.col == col && p.row == row);\n75:     }\n76: \n77:     private boolean hitByKing(Piece king, int kingCol, int kingRow){\n78:         return  checkKing(board.getPiece(kingCol - 1, kingRow - 1), king) ||\n79:                 checkKing(board.getPiece(kingCol + 0, kingRow - 1), king) ||\n80:                 checkKing(board.getPiece(kingCol + 1, kingRow - 1), king) ||\n81:                 checkKing(board.getPiece(kingCol + 1, kingRow + 0), king) ||\n82:                 checkKing(board.getPiece(kingCol + 1, kingRow + 1), king) ||\n83:                 checkKing(board.getPiece(kingCol + 0, kingRow + 1), king) ||\n84:                 checkKing(board.getPiece(kingCol - 1, kingRow + 1), king) ||\n85:                 checkKing(board.getPiece(kingCol - 1, kingRow + 0), king);\n86:     }\n87: \n88:     private boolean checkKing(Piece p, Piece k){\n89:         return p != null && !board.sameTeam(p, k) && p.name.equals(\"King\");\n90:     }\n91: \n92:     private boolean hitByPawn(int col, int row, Piece king, int kingCol, int kingRow){\n93:         int dir = (king.isWhite ? -1 : 1);\n94:         return  checkPawn(board.getPiece(kingCol - 1, kingRow + dir), king, col, row) ||\n95:                 checkPawn(board.getPiece(kingCol + 1, kingRow + dir), king, col, row);\n96:     }\n97: \n98:     private boolean checkPawn(Piece p, Piece k, int col, int row){\n99:         \n100:         return p != null && !board.sameTeam(p, k) && p.name.equals(\"Pawn\") && !(p.col == col && p.row == row);\n101:     }\n102: \n103:     private boolean hitByBishop(int col, int row, Piece king, int kingCol, int kingRow, int colVal, int rowVal){\n104:         for (int i = 1; i < board.cols; i++){\n105:             if (kingCol + (i * colVal) == col && kingRow + (i * rowVal) == row){\n106:                 break;\n107:             }\n108:             Piece piece = board.getPiece(kingCol + (i* colVal), kingRow + (i * rowVal));\n109:             if (piece != null && piece != board.selectedPiece){\n110:                 if (!board.sameTeam(piece, king) && (piece.name.equals(\"Bishop\") || piece.name.equals(\"Queen\"))){\n111:                     return true;\n112:                 }\n113:                 break;\n114:             }\n115:         }\n116: \n117:         return false;\n118:     }\n119:     \n120:     public boolean havePossibleMovesLeft(boolean isWhite){\n121:         for (Piece piece : board.pieceList) {\n122:             if (piece.isWhite == isWhite){\n123:                 board.selectedPiece = piece;\n124:                 if (pieceCanMove(piece)){\n125:                     board.selectedPiece = null;\n126:                     return true;\n127:                 }\n128:             }\n129:         }\n130:         board.selectedPiece = null;\n131:         return false;\n132:     }\n133:     \n134:     public boolean pieceCanMove(Piece piece){\n135:         for (int r = 0; r < board.rows; r++){\n136:             for (int c = 0; c < board.cols; c++){\n137:                 if (board.isValidMove(new Move(board, piece, c, r))){\n138:                     System.out.println((piece.isWhite?\"White\":\"Black\") + \"\\'s\"+ piece.name + \" can move to \" + c + \" \" + r);\n139:                     return true;\n140:                 }\n141:             }\n142:         }\n143:         return false;\n144:     }\n145: }"
+    },
+    {
+      "role": "assistant",
+      "content": "\n\nBased on the code, here's how the game decides it's over and distinguishes between checkmate and stalemate:\n\n## How the game determines it's over\n\nThe game is over when the player whose turn it is has no legal moves left:\n\n- **`isGameOver()` in `src/main/Board.java` (lines 277-278):** Returns `true` when a player has no possible moves. It checks if any white or black piece can make a valid move using `checkScanner.havePossibleMovesLeft(this.isWhiteTurn)`.\n\n## How it tells checkmate from stalemate\n\nAfter determining the game is over via `isGameOver()`, the game uses `handleGameOver()` in `Board.java` (lines 281-296) to distinguish:\n\n1. **Checkmate detection (lines 284-291):** It calls `checkScanner.isKingChecked()` to see if the king can be attacked by any piece. If `true`, it prints \"Black wins\" or \"White wins\" depending on whose turn it is.\n\n2. **Stalemate detection (lines 292-295):** If the king is NOT being checked, it prints \"Stalemate\".\n\nIn summary:\n- **Game over condition**: No legal moves remain for the current player\n- **Checkmate**: King is in check + no legal moves available\n- **Stalemate**: King is NOT in check + no legal moves available"
+    }
+  ]
+}
