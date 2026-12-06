@@ -26,6 +26,7 @@ def run_one(number, item, round_number):
                 "completion_tokens", "reasoning_tokens", "seconds"):
         row[key] = log[key]
     row["empty_retries"] = log.get("empty_retries", 0)  # .get: the baseline agent has no retries
+    row["nudge_kinds"] = log.get("nudge_kinds", [])    # .get: added in step 1b
     row["tools"] = [{"name": c["name"], "args": c["args"]} for c in log["tool_calls"]]
     row["answer"] = answer
     row["log_file"] = Path(log["log_file"]).name

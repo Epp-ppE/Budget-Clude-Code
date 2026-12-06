@@ -1,7 +1,8 @@
 """The agent loop: ask the model, run the tools it asks for, feed results back, repeat.
 
 Started as the naive midterm agent (git tag midterm-submission). Final-assignment patterns are
-added one at a time; so far: 1. empty-reply recovery. Still no argument validation, so a bad
+added one at a time; so far: 1. empty-reply recovery (1b: the retry message depends on
+whether any tool has been called yet). Still no argument validation, so a bad
 tool call from the model crashes the run, and that is logged as a failure.
 """
 import json
@@ -17,10 +18,15 @@ from tools import TOOL_SCHEMAS, TOOLS
 SYSTEM_PROMPT = "You answer questions about a code repository. Use the tools to look at the code."
 
 # Sent when the model replies with no text and no tool call (Mango often leaves the answer
-# in its hidden reasoning). It names the problem, so it is a corrected request, not the same one again.
-EMPTY_REPLY_NUDGE = (
+# in its hidden reasoning). Each names the problem, so it is a corrected request, not the same one again.
+# Step 1b: two versions, because asking for "the answer based on what you found" before any
+# search made Mango answer from memory (pattern 1 results).
+NUDGE_NO_TOOLS = (
+    "Your last reply was empty. Use the tools to look at the code first, then answer the question."
+)
+NUDGE_AFTER_TOOLS = (
     "Your last reply was empty. Write your final answer to the question as plain text now, "
-    "based on the tool results above."
+    "based on what you found."
 )
 
 # One JSON file per query is saved here (git-ignored).
@@ -40,6 +46,7 @@ def run_agent(query):
         "model_calls": [],
         "tool_calls": [],
         "empty_retries": 0,
+        "nudge_kinds": [],  # which nudge each retry used, so results can be split by case
     }
     answer = None
     stop_reason = "max_steps"  # stays this unless the model gives a final answer
@@ -60,8 +67,14 @@ def run_agent(query):
             # instead of ending the run with nothing for the user.
             if is_empty and log["empty_retries"] < config.MAX_EMPTY_RETRIES:
                 log["empty_retries"] += 1
-                messages.append({"role": "user", "content": EMPTY_REPLY_NUDGE})
-                print(f"  step {step}: empty reply -> asking again")
+                # Step 1b: pick the nudge from the state, i.e. whether any tool has run yet.
+                if log["tool_calls"]:
+                    kind, nudge = "after_tools", NUDGE_AFTER_TOOLS
+                else:
+                    kind, nudge = "no_tools", NUDGE_NO_TOOLS
+                log["nudge_kinds"].append(kind)
+                messages.append({"role": "user", "content": nudge})
+                print(f"  step {step}: empty reply -> asking again ({kind})")
                 continue
             stop_reason = "empty_answer" if is_empty else "answered"
             break
