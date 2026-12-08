@@ -10,6 +10,7 @@ detection + stop conditions: a repeated call is not run again, and the last step
 token budget) is a call without tools, so every run ends with an answer attempt.
 """
 import json
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -266,8 +267,9 @@ def save_log(log):
 
 
 if __name__ == "__main__":
-    # Quick manual check with one easy question: python agent.py
-    answer, log = run_agent("Which classes extend Piece?")
+    # Ask any question: python agent.py "your question". With no question, a quick easy check.
+    query = " ".join(sys.argv[1:]) or "Which classes extend Piece?"
+    answer, log = run_agent(query)
     print("\nANSWER:\n", answer)
     print(f"\nstop={log['stop_reason']} steps={log['steps']} tools={log['num_tool_calls']} "
           f"tokens={log['prompt_tokens']}+{log['completion_tokens']} "
