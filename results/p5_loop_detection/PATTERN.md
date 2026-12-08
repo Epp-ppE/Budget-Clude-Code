@@ -47,7 +47,7 @@ expensive.
 | Answered with zero tool calls | 0 | 0 |
 | Q9 read outside the repo | 0 / 3 | 0 / 3 |
 | Avg tool calls / query | 4.64 | 4.14 |
-| Avg tokens / query | 8,845 | 9,115 (within noise) |
+| Avg tokens / query | 8,845 | 9,116 (within noise) |
 
 **The pattern only acted in 1 of 36 runs.** That was expected: loops are rare with this model,
 and it is a safety net. It costs nothing when it doesn't fire.

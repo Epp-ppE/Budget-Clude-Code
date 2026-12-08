@@ -14,7 +14,7 @@ same 12 queries × 3 rounds. Each folder has `summary.json`, one log per run, an
 | 3 | [p3_guardrails/](p3_guardrails/PATTERN.md) | Guardrails + input validation: path check (Q9 fixed), bad calls become error messages, answers with no tool call or only "Let me…" refused once | `222a3ba` | 1/36 | 0 | 9,366* | not graded |
 | 3b | [p3b_neutral_examples/](p3b_neutral_examples/PATTERN.md) | Neutral tool examples (`'**/*'` only) + `**` lists files. The model copies tool-description examples word for word | `a66949c` | 3/36 | 0 | 10,142* | not graded |
 | 4 | [p4_no_match_recovery/](p4_no_match_recovery/PATTERN.md) | Error recovery for empty search results: grep says the real spelling when only capitals differ, list_files warns when it only saw one folder level. Wrong "not in the code" answers 4 → 1 | `08bd6d1` | 2/36 | 0 | 8,845* | not graded |
-| 5 | [p5_loop_detection/](p5_loop_detection/PATTERN.md) | Loop detection + stop conditions: repeated calls not re-run, last step / token budget call the model without tools so every run ends with an answer attempt. Acted in 1/36 runs (a safety net) | `a9d1929` | 2/36 | 0 | 9,115* | **23/36** ([grades](p5_loop_detection/GRADES.md)) |
+| 5 | [p5_loop_detection/](p5_loop_detection/PATTERN.md) | Loop detection + stop conditions: repeated calls not re-run, last step / token budget call the model without tools so every run ends with an answer attempt. Acted in 1/36 runs (a safety net) | `a9d1929` | 2/36 | 0 | 9,116* | **23/36** ([grades](p5_loop_detection/GRADES.md)) |
 
 \* Token and tool-call averages vary by about ±30% between batches even with identical code
 (see the 1b write-up), so compare them with care.
@@ -41,7 +41,7 @@ Due 2026-12-08 ~23:59. Everything below comes from the files in this folder.
 | **Overall correct (36)** | **11 (31%)** | **23 (64%)** |
 | Partial / wrong / empty | 4 / 7 / 14 | 8 / 3 / 2 |
 | Avg tool calls / query | 2.78 | 4.14 |
-| Avg tokens / query | 5,671 | 9,115 (+61%) |
+| Avg tokens / query | 5,671 | 9,116 (+61%) |
 | Avg seconds / query | 6.2 | 8.0 |
 
 Failure categories (not-correct runs). Baseline: empty answer 14, wrong detail 4, hallucinated 2,
